@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
+<title></title>
 <style>
   :root{
     --bg:#0a0a0a; --panel:#141414; --panel2:#1f1f1f; --border:#333;
@@ -458,7 +458,7 @@
 
 <script>
 /* ============================================================
-   ДАННЫЕ: xArchive.json
+   ДАННЫЕ: XDataBase.json
    ============================================================ */
 let QUESTIONS = [];
 let TOTAL = 0;
@@ -487,7 +487,7 @@ function parse(raw){
 }
 
 async function loadDatabase(){
-  const res = await fetch('./xArchive.json?t=' + Date.now(), { cache: 'no-store' });
+  const res = await fetch('./XDataBase.json?t=' + Date.now(), { cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
   if (!data || !Array.isArray(data.universities)) {
@@ -1277,7 +1277,7 @@ async function loadAndRenderHierarchy(){
   } catch(e) {
     navLoading.style.display = 'none';
     navError.style.display = 'block';
-    navError.textContent = 'Не удалось загрузить xArchive.json: ' + e.message;
+    navError.textContent = 'Не удалось загрузить XDataBase.json: ' + e.message;
     navRetryBtn.style.display = 'block';
   }
 }
