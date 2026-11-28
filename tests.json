@@ -9,7 +9,12 @@
           "courses": [
             {
               "name": "Зорп",
-              "subjects": []
+              "subjects": [
+                {
+                  "name": "Ирри",
+                  "tests": []
+                }
+              ]
             }
           ]
         }
