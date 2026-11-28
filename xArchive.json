@@ -1,0 +1,34 @@
+{
+  "siteTitle": "X Университет",
+  "universities": [
+    {
+      "name": "универи",
+      "faculties": [
+        {
+          "name": "Мантл",
+          "courses": [
+            {
+              "name": "Зорп",
+              "subjects": [
+                {
+                  "name": "Ирри",
+                  "tests": [
+                    {
+                      "id": "test-mx0fljyj-6zgb",
+                      "title": "Тест пример",
+                      "raw": [
+                        "Ит о",
+                        "-",
+                        "+"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
