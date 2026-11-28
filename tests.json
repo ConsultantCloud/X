@@ -6,7 +6,12 @@
       "faculties": [
         {
           "name": "Мантл",
-          "courses": []
+          "courses": [
+            {
+              "name": "Зорп",
+              "subjects": []
+            }
+          ]
         }
       ]
     }
