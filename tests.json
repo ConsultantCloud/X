@@ -1,4 +1,9 @@
 {
   "siteTitle": "Tex",
-  "subjects": []
+  "universities": [
+    {
+      "name": "АНО ВО «Научно-клинический центр имени Башларова»",
+      "faculties": []
+    }
+  ]
 }
