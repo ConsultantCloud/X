@@ -1,4 +1,9 @@
 {
   "siteTitle": "X",
-  "universities": []
+  "universities": [
+    {
+      "name": "Инститкт",
+      "faculties": []
+    }
+  ]
 }
