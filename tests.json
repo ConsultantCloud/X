@@ -12,7 +12,17 @@
               "subjects": [
                 {
                   "name": "Ирри",
-                  "tests": []
+                  "tests": [
+                    {
+                      "id": "test-mx0fljyj-6zgb",
+                      "title": "Мааепоьимп",
+                      "raw": [
+                        "Ит о",
+                        "-",
+                        "+"
+                      ]
+                    }
+                  ]
                 }
               ]
             }
