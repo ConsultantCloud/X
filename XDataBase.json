@@ -38,7 +38,12 @@
           "courses": [
             {
               "name": "3",
-              "subjects": []
+              "subjects": [
+                {
+                  "name": "Иммунология",
+                  "tests": []
+                }
+              ]
             }
           ]
         }
