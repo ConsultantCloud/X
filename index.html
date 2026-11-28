@@ -234,10 +234,8 @@
   .nav-test-info b { color: var(--white); }
   .nav-test-info .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
 
-  /* ДОБАВЛЕНО: класс для скрытия */
   .hidden { display: none !important; }
 
-  /* ДОБАВЛЕНО: компактный список тестов (аккордеон) */
   .test-dropdown {
     margin-top: 8px;
     border: 1px solid var(--border);
@@ -379,9 +377,7 @@
         <select class="nav-select" id="selCourse" disabled><option value="">Курс</option></select>
         <select class="nav-select" id="selSubject" disabled><option value="">Предмет</option></select>
 
-        <div id="testListContainer" style="margin-top: 8px;">
-          <!-- Сюда будет рендериться компактный список тестов -->
-        </div>
+        <div id="testListContainer" style="margin-top: 8px;"></div>
       </div>
 
       <div class="nav-empty" id="navEmpty" style="display:none;"></div>
@@ -953,6 +949,9 @@ function startSession(customOrder = null){
     order = order.slice(0, limit);
   }
 
+  /* FIX: сбрасываем общий счётчик перед стартом новой сессии */
+  state.answers = {};
+
   state.session = {
     order,
     pos: 0,
@@ -1205,6 +1204,8 @@ selSubject.onchange = () => {
       loadStateForCurrentTest();
       resetStateForNewTest();
       saveState();
+      /* FIX: сразу обновляем счётчик, чтобы не висели старые цифры */
+      updateStats();
 
       document.getElementById('sideMaxQ').textContent = TOTAL;
       document.getElementById('sideQCount').value = '';
