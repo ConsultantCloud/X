@@ -3,7 +3,12 @@
   "universities": [
     {
       "name": "Инститкт",
-      "faculties": []
+      "faculties": [
+        {
+          "name": "Мантл",
+          "courses": []
+        }
+      ]
     }
   ]
 }
