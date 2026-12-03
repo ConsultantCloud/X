@@ -7,30 +7,36 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    /* Дефолтная (тёмная) тема */
+    /* Темная тема (по умолчанию, и для системной темной) */
     --bg: #0a0a0a; --panel: #141414; --panel2: #1f1f1f; --border: #333;
     --text: #e8e8e8; --muted: #888; --accent: #4a9eff; 
     --good: #2ecc71; --bad: #e74c3c; --star: #f1c40f;
     --btn-bg: #ffffff; --btn-text: #000000;
     --white: #ffffff; --black: #000000;
+    --timer-bg: #ffffff; --timer-text: #000000;
   }
 
-  /* Светлая тема (на основе переменных Telegram) */
+  /* Светлая тема (системная или Telegram) */
+  body.light-theme {
+    --bg: #f2f2f7; --panel: #ffffff; --panel2: #ffffff; --border: #d1d1d6;
+    --text: #000000; --muted: #8e8e93; --accent: #007aff;
+    --good: #34c759; --bad: #ff3b30; --star: #ffcc00;
+    --btn-bg: #007aff; --btn-text: #ffffff;
+    --white: #000000; --black: #ffffff;
+    --timer-bg: #000000; --timer-text: #ffffff;
+  }
+
+  /* Переопределение для Telegram, если оно передает свои цвета */
   body.tg-light {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --panel: var(--tg-theme-secondary-bg-color, #f4f4f5);
+    --bg: var(--tg-theme-bg-color, #f2f2f7);
+    --panel: var(--tg-theme-secondary-bg-color, #ffffff);
     --panel2: var(--tg-theme-section-bg-color, #ffffff);
-    --border: var(--tg-theme-section-separator-color, #e5e5ea);
+    --border: var(--tg-theme-section-separator-color, #d1d1d6);
     --text: var(--tg-theme-text-color, #000000);
     --muted: var(--tg-theme-hint-color, #8e8e93);
     --accent: var(--tg-theme-link-color, #007aff);
-    --white: var(--tg-theme-text-color, #000000);
-    --black: var(--tg-theme-bg-color, #ffffff);
-    --btn-bg: var(--tg-theme-button-color, #007aff);
-    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --timer-bg: #000000; --timer-text: #ffffff;
   }
-
-  /* Тёмная тема Telegram */
   body.tg-dark {
     --bg: var(--tg-theme-bg-color, #0a0a0a);
     --panel: var(--tg-theme-secondary-bg-color, #141414);
@@ -39,18 +45,15 @@
     --text: var(--tg-theme-text-color, #e8e8e8);
     --muted: var(--tg-theme-hint-color, #888);
     --accent: var(--tg-theme-link-color, #4a9eff);
-    --white: var(--tg-theme-text-color, #ffffff);
-    --black: var(--tg-theme-bg-color, #000000);
-    --btn-bg: var(--tg-theme-button-color, #ffffff);
-    --btn-text: var(--tg-theme-button-text-color, #000000);
+    --timer-bg: #ffffff; --timer-text: #000000;
   }
 
   *{box-sizing:border-box; margin:0; padding:0;}
   html, body { width: 100%; height: 100%; overflow: hidden; font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial,sans-serif; background:var(--bg); color:var(--text); -webkit-text-size-adjust: 100%; }
-  body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+  body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
 
   header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:10; width: 100%; flex-shrink: 0;}
-  .header-title{font-size:16px;font-weight:600;color:var(--white); line-height: 1.2;}
+  .header-title{font-size:16px;font-weight:600;color:var(--text); line-height: 1.2;}
   .header-actions { display: flex; gap: 8px; align-items: center; }
   .header-btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px; border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:0.2s; text-decoration: none;}
   .header-btn:hover{background:var(--border); border-color:var(--muted);}
@@ -64,8 +67,9 @@
   .stats-row b{color:var(--text)}
   .stats-row b.good{color:var(--good)}
   .stats-row b.bad{color:var(--bad)}
-  .timer-badge{background:var(--btn-bg);color:var(--btn-text);padding:6px 10px;border-radius:8px;font-weight:bold;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px; font-size:13px;}
-  .timer-badge.warn{background:var(--bad);color:var(--white)}
+  /* Исправленный таймер */
+  .timer-badge{background:var(--timer-bg);color:var(--timer-text);padding:6px 12px;border-radius:20px;font-weight:bold;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px; font-size:13px; border: 1px solid var(--border);}
+  .timer-badge.warn{background:var(--bad);color:#fff; border-color:var(--bad);}
   .progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
   .progress-bar-fill{height:100%;background:var(--accent);width:0%;transition:0.3s}
 
@@ -218,7 +222,6 @@
 <header>
   <div class="header-title"></div>
   <div class="header-actions">
-    <!-- Добавлен класс tg-only-btn, чтобы скрывать в браузере, если нужно -->
     <a href="https://vk.ru/id179650895" target="_blank" class="header-btn" title="VK">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.785 16.241s.288-.032.436-.194c.136-.148.132-.427.132-.427s-.02-1.304.576-1.496c.588-.19 1.341 1.26 2.14 1.816.605.42 1.064.328 1.064.328l2.138-.03s1.12-.07.588-.96c-.043-.073-.307-.656-1.58-1.862-1.332-1.261-1.154-1.057.45-3.24.978-1.33 1.368-2.14 1.246-2.487-.116-.33-.832-.243-.832-.243l-2.406.015s-.178-.025-.31.056c-.13.08-.212.264-.212.264s-.383 1.03-.893 1.907c-1.077 1.85-1.508 1.948-1.684 1.833-.408-.268-.306-1.074-.306-1.647 0-1.79.267-2.536-.522-2.73-.262-.063-.454-.104-1.123-.11-.858-.01-1.583.003-1.993.207-.273.135-.484.437-.355.454.158.02.517.098.707.36.245.338.236 1.095.236 1.095s.14 2.105-.327 2.366c-.32.178-.76-.185-1.7-1.846-.485-.847-.85-1.784-.85-1.784s-.07-.175-.197-.268c-.154-.113-.37-.148-.37-.148l-2.287.015s-.343.01-.468.161c-.112.135-.009.413-.009.413s1.79 4.25 3.817 6.39c1.857 1.96 3.965 1.83 3.965 1.83h.954z"/></svg>
     </a>
@@ -359,48 +362,46 @@
 
 <script>
 /* ============================================================
-   TELEGRAM MINI APP — ИНИЦИАЛИЗАЦИЯ
+   ТЕМА (Системная и Telegram)
    ============================================================ */
 const tg = window.Telegram?.WebApp;
 const isTelegram = !!tg;
 
+function applyTheme() {
+  document.body.classList.remove('light-theme', 'tg-light', 'tg-dark');
+  
+  if (isTelegram) {
+    document.body.classList.add('is-telegram');
+    if (tg.colorScheme === 'light') {
+      document.body.classList.add('tg-light');
+    } else {
+      document.body.classList.add('tg-dark');
+    }
+  } else {
+    // Браузерная системная тема
+    const isSystemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (!isSystemDark) {
+      document.body.classList.add('light-theme');
+    }
+  }
+}
+
 if (isTelegram) {
-  document.body.classList.add('is-telegram');
   tg.ready();
   tg.expand();
-  
-  // Установка темы
-  if (tg.colorScheme === 'light') {
-    document.body.classList.add('tg-light');
-  } else {
-    document.body.classList.add('tg-dark');
-  }
+  applyTheme();
+  tg.onEvent('themeChanged', applyTheme);
 
-  // Обработка смены темы на лету
-  tg.onEvent('themeChanged', () => {
-    document.body.classList.remove('tg-light', 'tg-dark');
-    if (tg.colorScheme === 'light') document.body.classList.add('tg-light');
-    else document.body.classList.add('tg-dark');
-  });
-
-  // Данные пользователя
   const user = tg.initDataUnsafe?.user;
   if (user) {
     const userBlock = document.getElementById('userBlock');
     const avatarEl = document.getElementById('userAvatar');
     const nameEl = document.getElementById('userName');
     const idEl = document.getElementById('userId');
-    
     userBlock.style.display = 'flex';
-    
-    // Имя
     const name = (user.first_name || '') + (user.last_name ? ' ' + user.last_name : '');
     nameEl.textContent = name || 'Без имени';
-    
-    // ID
     idEl.textContent = 'ID: ' + user.id;
-    
-    // Аватарка
     if (user.photo_url) {
       avatarEl.innerHTML = `<img src="${user.photo_url}" alt="Avatar">`;
     } else {
@@ -414,6 +415,12 @@ if (isTelegram) {
       if (sidebar.classList.contains('show')) closeSidebar();
       else tg.close();
     });
+  }
+} else {
+  applyTheme();
+  // Следим за сменой темы в системе
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   }
 }
 
@@ -587,6 +594,7 @@ function renderAllQuestions(){
 
     const card = document.createElement('div');
     card.className = 'card';
+    card.id = 'card-' + qIndex;
     card.innerHTML = `
       <div class="q-header">
         <div class="q-titles">
@@ -617,8 +625,22 @@ function renderAllQuestions(){
     area.appendChild(card);
   });
 
+  attachEvents();
+  
+  const container = document.getElementById('swipeContainer');
+  setTimeout(() => { container.scrollTo({ left: state.session.pos * container.clientWidth, behavior: 'instant' }); startQuestionTimer(); }, 10);
+}
+
+// Отдельная функция для навешивания событий
+function attachEvents() {
+  const area = document.getElementById('quizArea');
+
   area.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats(); renderAllQuestions(); };
+    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats(); 
+      // Перерисовываем только кнопку
+      btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
+      btn.classList.toggle('active', !!state.favorites[qi]);
+    };
   });
 
   area.querySelectorAll('.finish-btn').forEach(btn => {
@@ -630,20 +652,30 @@ function renderAllQuestions(){
 
   area.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
-      const qi = Number(btn.dataset.q); const origIdx = Number(btn.dataset.orig);
+      const qi = Number(btn.dataset.q); 
+      const origIdx = Number(btn.dataset.orig);
       if (state.session.answers[qi] !== undefined && state.settings.answerNow) return;
+      
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      
       state.session.answers[qi] = origIdx;
       state.answers[qi] = { selected: origIdx, correct: origIdx === QUESTIONS[qi].correct };
       saveState();
-      if (state.settings.answerNow) { stopQuestionTimer(); renderAllQuestions(); }
-      else { area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); }
+
+      if (state.settings.answerNow) { 
+        stopQuestionTimer(); 
+        // Оптимизация: перерисовываем только эту карточку
+        updateCard(qi);
+      } else { 
+        area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); 
+        btn.classList.add('selected'); 
+      }
       updateStats();
     };
   });
 
   area.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); renderAllQuestions(); };
+    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); updateCard(qi); };
   });
 
   area.querySelectorAll('.next-btn').forEach(btn => {
@@ -653,9 +685,103 @@ function renderAllQuestions(){
       else renderResult();
     };
   });
+}
 
-  const container = document.getElementById('swipeContainer');
-  setTimeout(() => { container.scrollTo({ left: state.session.pos * container.clientWidth, behavior: 'instant' }); startQuestionTimer(); }, 10);
+// Обновление только одной карточки (предотвращает зависание при свайпе)
+function updateCard(qIndex) {
+  const oldCard = document.getElementById('card-' + qIndex);
+  if (!oldCard) return;
+  
+  const area = document.getElementById('quizArea');
+  const idx = state.session.order.indexOf(qIndex);
+  const q = QUESTIONS[qIndex];
+  const showAnswerNow = state.settings.answerNow;
+  const answered = state.session.answers[qIndex] !== undefined && state.session.answers[qIndex] !== null;
+  const selected = state.session.answers[qIndex];
+  const isLast = idx === state.session.order.length - 1;
+  const isActive = idx === state.session.pos;
+
+  let opts = q.opts.map((text, i) => ({ text, originalIdx: i }));
+  if (state.settings.shuffleA) {
+    opts = state.session.qShuffledOpts[qIndex];
+  }
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + qIndex;
+  const hasQuestionTimer = state.settings.questionTimerSec > 0;
+
+  card.innerHTML = `
+    <div class="q-header">
+      <div class="q-titles">
+        <div class="q-num">Вопрос ${idx + 1} из ${state.session.order.length}</div>
+        <div class="q-orig">Оригинал: №${qIndex + 1}</div>
+      </div>
+      <div class="q-header-actions">
+        <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex] ? ICON_STAR_FILLED : ICON_STAR}</button>
+        <button class="finish-btn" data-finish="1">${ICON_CLOSE}</button>
+      </div>
+    </div>
+    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer"><span>${questionTimeLeft} сек</span></div>` : ''}
+    <div class="q-text">${escapeHtml(q.q)}</div>
+    <div class="opts-list">
+      ${opts.map((opt) => {
+        let cls = 'opt';
+        const isSel = selected === opt.originalIdx;
+        const isCorrect = opt.originalIdx === q.correct;
+        if (answered && showAnswerNow) { cls += ' disabled'; if (isCorrect) cls += ' correct'; else if (isSel) cls += ' wrong'; }
+        else if (isSel) cls += ' selected';
+        return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" ${answered && showAnswerNow ? 'disabled' : ''}><div class="opt-radio"></div><span>${escapeHtml(opt.text)}</span></button>`;
+      }).join('')}
+    </div>
+    <div class="actions">
+      ${!answered && showAnswerNow ? `<button class="btn btn-dark show-ans" data-q="${qIndex}">Показать ответ</button>` : ''}
+      <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
+    </div>`;
+  
+  oldCard.replaceWith(card);
+  
+  // Перенавешиваем события только на эту карточку
+  card.querySelectorAll('.opt').forEach(btn => {
+    btn.onclick = () => {
+      const qi = Number(btn.dataset.q); 
+      const origIdx = Number(btn.dataset.orig);
+      if (state.session.answers[qi] !== undefined && state.settings.answerNow) return;
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      state.session.answers[qi] = origIdx;
+      state.answers[qi] = { selected: origIdx, correct: origIdx === QUESTIONS[qi].correct };
+      saveState();
+      if (state.settings.answerNow) { stopQuestionTimer(); updateCard(qi); }
+      else { card.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); }
+      updateStats();
+    };
+  });
+
+  card.querySelectorAll('.show-ans').forEach(btn => {
+    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); updateCard(qi); };
+  });
+
+  card.querySelectorAll('.next-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.idx); const container = document.getElementById('swipeContainer');
+      if (idx < state.session.order.length - 1) { container.scrollTo({ left: (idx + 1) * container.clientWidth, behavior: 'smooth' }); state.session.pos = idx + 1; saveState(); renderNavGrid(); }
+      else renderResult();
+    };
+  });
+  
+  card.querySelectorAll('.star-btn').forEach(btn => {
+    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats();
+      btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
+      btn.classList.toggle('active', !!state.favorites[qi]);
+    };
+  });
+  
+  card.querySelectorAll('.finish-btn').forEach(btn => {
+    btn.onclick = async () => {
+      const ok = await uiConfirm({ title: 'Завершить тест?', text: 'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.', icon: 'danger', okText: 'Завершить', cancelText: 'Продолжить', danger: true });
+      if (ok) renderResult();
+    };
+  });
 }
 
 function startQuestionTimer(){
@@ -676,7 +802,7 @@ function autoFailCurrentQuestion(){
   state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false };
   saveState(); updateStats();
   const container = document.getElementById('swipeContainer'); const next = state.session.pos + 1;
-  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveState(); renderNavGrid(); renderAllQuestions(); }
+  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveState(); renderNavGrid(); updateCard(qi); }
   else renderResult();
 }
 
@@ -708,11 +834,6 @@ function renderResult(){
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
 
-  let sentToBot = false;
-  if (tg?.sendData) {
-    try { tg.sendData(JSON.stringify({ action: 'test_finished', testId: CURRENT_TEST_ID, correct: good, total, pct, grade })); sentToBot = true; } catch(e) {}
-  }
-
   const area = document.getElementById('quizArea');
   area.innerHTML = `
     <div class="result">
@@ -724,7 +845,6 @@ function renderResult(){
         <div>Неверно: <b>${bad}</b></div>
         <div>Время: <b>${fmtTime(timeRemaining)}</b></div>
       </div>
-      ${sentToBot ? '<div style="font-size:12px;color:var(--good);margin-bottom:12px;">✓ Результат отправлен боту</div>' : ''}
       <div class="actions" style="justify-content:center">
         <button class="btn" id="resRestart">Пройти заново</button>
         ${bad > 0 ? `<button class="btn btn-dark" id="resErrors">Повторить ошибки</button>` : ''}
