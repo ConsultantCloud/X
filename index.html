@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    /* Темная тема (по умолчанию, и для системной темной) */
+    /* Темная тема (по умолчанию) */
     --bg: #0a0a0a; --panel: #141414; --panel2: #1f1f1f; --border: #333;
     --text: #e8e8e8; --muted: #888; --accent: #4a9eff; 
     --good: #2ecc71; --bad: #e74c3c; --star: #f1c40f;
@@ -26,7 +26,7 @@
     --timer-bg: #000000; --timer-text: #ffffff;
   }
 
-  /* Переопределение для Telegram, если оно передает свои цвета */
+  /* Переопределение для Telegram */
   body.tg-light {
     --bg: var(--tg-theme-bg-color, #f2f2f7);
     --panel: var(--tg-theme-secondary-bg-color, #ffffff);
@@ -67,7 +67,8 @@
   .stats-row b{color:var(--text)}
   .stats-row b.good{color:var(--good)}
   .stats-row b.bad{color:var(--bad)}
-  /* Исправленный таймер */
+  
+  /* Таймер сделан явно контрастным */
   .timer-badge{background:var(--timer-bg);color:var(--timer-text);padding:6px 12px;border-radius:20px;font-weight:bold;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px; font-size:13px; border: 1px solid var(--border);}
   .timer-badge.warn{background:var(--bad);color:#fff; border-color:var(--bad);}
   .progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
@@ -213,7 +214,6 @@
   .test-item-row svg { color: var(--muted); flex-shrink: 0; }
   .test-item-row:hover svg { color: var(--accent); }
 
-  /* Скрываем кнопки соцсетей, если это не Telegram */
   body:not(.is-telegram) .tg-only-btn { display: none !important; }
 </style>
 </head>
@@ -279,7 +279,6 @@
     </button>
   </div>
 
-  <!-- Блок пользователя -->
   <div class="user-block" id="userBlock" style="display:none;">
     <div class="user-avatar" id="userAvatar">?</div>
     <div class="user-info">
@@ -372,17 +371,11 @@ function applyTheme() {
   
   if (isTelegram) {
     document.body.classList.add('is-telegram');
-    if (tg.colorScheme === 'light') {
-      document.body.classList.add('tg-light');
-    } else {
-      document.body.classList.add('tg-dark');
-    }
+    if (tg.colorScheme === 'light') document.body.classList.add('tg-light');
+    else document.body.classList.add('tg-dark');
   } else {
-    // Браузерная системная тема
     const isSystemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (!isSystemDark) {
-      document.body.classList.add('light-theme');
-    }
+    if (!isSystemDark) document.body.classList.add('light-theme');
   }
 }
 
@@ -402,11 +395,8 @@ if (isTelegram) {
     const name = (user.first_name || '') + (user.last_name ? ' ' + user.last_name : '');
     nameEl.textContent = name || 'Без имени';
     idEl.textContent = 'ID: ' + user.id;
-    if (user.photo_url) {
-      avatarEl.innerHTML = `<img src="${user.photo_url}" alt="Avatar">`;
-    } else {
-      avatarEl.textContent = (user.first_name || '?')[0].toUpperCase();
-    }
+    if (user.photo_url) avatarEl.innerHTML = `<img src="${user.photo_url}" alt="Avatar">`;
+    else avatarEl.textContent = (user.first_name || '?')[0].toUpperCase();
   }
 
   if (tg.BackButton && typeof tg.BackButton.onClick === 'function') {
@@ -418,10 +408,7 @@ if (isTelegram) {
   }
 } else {
   applyTheme();
-  // Следим за сменой темы в системе
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  }
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 }
 
 /* ============================================================
@@ -631,13 +618,11 @@ function renderAllQuestions(){
   setTimeout(() => { container.scrollTo({ left: state.session.pos * container.clientWidth, behavior: 'instant' }); startQuestionTimer(); }, 10);
 }
 
-// Отдельная функция для навешивания событий
 function attachEvents() {
   const area = document.getElementById('quizArea');
 
   area.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats(); 
-      // Перерисовываем только кнопку
+    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats();
       btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
       btn.classList.toggle('active', !!state.favorites[qi]);
     };
@@ -664,8 +649,7 @@ function attachEvents() {
 
       if (state.settings.answerNow) { 
         stopQuestionTimer(); 
-        // Оптимизация: перерисовываем только эту карточку
-        updateCard(qi);
+        applyAnswerStyles(qi); 
       } else { 
         area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); 
         btn.classList.add('selected'); 
@@ -675,7 +659,7 @@ function attachEvents() {
   });
 
   area.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); updateCard(qi); };
+    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); applyAnswerStyles(qi); };
   });
 
   area.querySelectorAll('.next-btn').forEach(btn => {
@@ -687,101 +671,30 @@ function attachEvents() {
   });
 }
 
-// Обновление только одной карточки (предотвращает зависание при свайпе)
-function updateCard(qIndex) {
-  const oldCard = document.getElementById('card-' + qIndex);
-  if (!oldCard) return;
+// Новый метод: обновляет стили и блокирует кнопки БЕЗ пересоздания карточки (предотвращает зависание скролла)
+function applyAnswerStyles(qIndex) {
+  const card = document.getElementById('card-' + qIndex);
+  if (!card) return;
   
-  const area = document.getElementById('quizArea');
-  const idx = state.session.order.indexOf(qIndex);
   const q = QUESTIONS[qIndex];
-  const showAnswerNow = state.settings.answerNow;
-  const answered = state.session.answers[qIndex] !== undefined && state.session.answers[qIndex] !== null;
   const selected = state.session.answers[qIndex];
-  const isLast = idx === state.session.order.length - 1;
-  const isActive = idx === state.session.pos;
-
-  let opts = q.opts.map((text, i) => ({ text, originalIdx: i }));
-  if (state.settings.shuffleA) {
-    opts = state.session.qShuffledOpts[qIndex];
-  }
-
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.id = 'card-' + qIndex;
-  const hasQuestionTimer = state.settings.questionTimerSec > 0;
-
-  card.innerHTML = `
-    <div class="q-header">
-      <div class="q-titles">
-        <div class="q-num">Вопрос ${idx + 1} из ${state.session.order.length}</div>
-        <div class="q-orig">Оригинал: №${qIndex + 1}</div>
-      </div>
-      <div class="q-header-actions">
-        <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex] ? ICON_STAR_FILLED : ICON_STAR}</button>
-        <button class="finish-btn" data-finish="1">${ICON_CLOSE}</button>
-      </div>
-    </div>
-    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer"><span>${questionTimeLeft} сек</span></div>` : ''}
-    <div class="q-text">${escapeHtml(q.q)}</div>
-    <div class="opts-list">
-      ${opts.map((opt) => {
-        let cls = 'opt';
-        const isSel = selected === opt.originalIdx;
-        const isCorrect = opt.originalIdx === q.correct;
-        if (answered && showAnswerNow) { cls += ' disabled'; if (isCorrect) cls += ' correct'; else if (isSel) cls += ' wrong'; }
-        else if (isSel) cls += ' selected';
-        return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" ${answered && showAnswerNow ? 'disabled' : ''}><div class="opt-radio"></div><span>${escapeHtml(opt.text)}</span></button>`;
-      }).join('')}
-    </div>
-    <div class="actions">
-      ${!answered && showAnswerNow ? `<button class="btn btn-dark show-ans" data-q="${qIndex}">Показать ответ</button>` : ''}
-      <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
-    </div>`;
+  const opts = card.querySelectorAll('.opt');
   
-  oldCard.replaceWith(card);
-  
-  // Перенавешиваем события только на эту карточку
-  card.querySelectorAll('.opt').forEach(btn => {
-    btn.onclick = () => {
-      const qi = Number(btn.dataset.q); 
-      const origIdx = Number(btn.dataset.orig);
-      if (state.session.answers[qi] !== undefined && state.settings.answerNow) return;
-      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      state.session.answers[qi] = origIdx;
-      state.answers[qi] = { selected: origIdx, correct: origIdx === QUESTIONS[qi].correct };
-      saveState();
-      if (state.settings.answerNow) { stopQuestionTimer(); updateCard(qi); }
-      else { card.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); }
-      updateStats();
-    };
+  opts.forEach(opt => {
+    const origIdx = Number(opt.dataset.orig);
+    const isSel = selected === origIdx;
+    const isCorrect = origIdx === q.correct;
+    
+    opt.classList.add('disabled');
+    opt.disabled = true;
+    
+    if (isCorrect) opt.classList.add('correct');
+    else if (isSel) opt.classList.add('wrong');
   });
 
-  card.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); updateCard(qi); };
-  });
-
-  card.querySelectorAll('.next-btn').forEach(btn => {
-    btn.onclick = () => {
-      const idx = Number(btn.dataset.idx); const container = document.getElementById('swipeContainer');
-      if (idx < state.session.order.length - 1) { container.scrollTo({ left: (idx + 1) * container.clientWidth, behavior: 'smooth' }); state.session.pos = idx + 1; saveState(); renderNavGrid(); }
-      else renderResult();
-    };
-  });
-  
-  card.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats();
-      btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
-      btn.classList.toggle('active', !!state.favorites[qi]);
-    };
-  });
-  
-  card.querySelectorAll('.finish-btn').forEach(btn => {
-    btn.onclick = async () => {
-      const ok = await uiConfirm({ title: 'Завершить тест?', text: 'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.', icon: 'danger', okText: 'Завершить', cancelText: 'Продолжить', danger: true });
-      if (ok) renderResult();
-    };
-  });
+  // Убираем кнопку "Показать ответ", если она есть
+  const showAnsBtn = card.querySelector('.show-ans');
+  if (showAnsBtn) showAnsBtn.remove();
 }
 
 function startQuestionTimer(){
@@ -802,7 +715,7 @@ function autoFailCurrentQuestion(){
   state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false };
   saveState(); updateStats();
   const container = document.getElementById('swipeContainer'); const next = state.session.pos + 1;
-  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveState(); renderNavGrid(); updateCard(qi); }
+  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveState(); renderNavGrid(); applyAnswerStyles(qi); }
   else renderResult();
 }
 
