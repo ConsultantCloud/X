@@ -4,11 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title></title>
+<!-- Telegram SDK — обязательно ДО всех скриптов -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
     --bg:#0a0a0a; --panel:#141414; --panel2:#1f1f1f; --border:#333;
     --text:#e8e8e8; --muted:#888; --accent:#4a9eff; --good:#2ecc71; --bad:#e74c3c; --star:#f1c40f;
     --white:#ffffff; --black:#000000;
+  }
+  /* Если Telegram передал тему — используем её цвета */
+  body.tg-theme {
+    --bg: var(--tg-theme-bg-color, #0a0a0a);
+    --panel: var(--tg-theme-secondary-bg-color, #141414);
+    --panel2: var(--tg-theme-section-bg-color, #1f1f1f);
+    --text: var(--tg-theme-text-color, #e8e8e8);
+    --muted: var(--tg-theme-hint-color, #888);
+    --accent: var(--tg-theme-link-color, #4a9eff);
+    --white: var(--tg-theme-text-color, #ffffff);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html, body {
@@ -296,19 +308,14 @@
   .test-item-row svg { color: var(--muted); flex-shrink: 0; }
   .test-item-row:hover svg { color: var(--accent); }
 </style>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
 <header>
-
   <div class="header-title"></div>
-  
   <div class="header-actions">
     <a href="https://vk.ru/id179650895" target="_blank" class="header-btn" title="VK">
-      <svg viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12.785 16.241s.288-.032.436-.194c.136-.148.132-.427.132-.427s-.02-1.304.576-1.496c.588-.19 1.341 1.26 2.14 1.816.605.42 1.064.328 1.064.328l2.138-.03s1.12-.07.588-.96c-.043-.073-.307-.656-1.58-1.862-1.332-1.261-1.154-1.057.45-3.24.978-1.33 1.368-2.14 1.246-2.487-.116-.33-.832-.243-.832-.243l-2.406.015s-.178-.025-.31.056c-.13.08-.212.264-.212.264s-.383 1.03-.893 1.907c-1.077 1.85-1.508 1.948-1.684 1.833-.408-.268-.306-1.074-.306-1.647 0-1.79.267-2.536-.522-2.73-.262-.063-.454-.104-1.123-.11-.858-.01-1.583.003-1.993.207-.273.135-.484.437-.355.454.158.02.517.098.707.36.245.338.236 1.095.236 1.095s.14 2.105-.327 2.366c-.32.178-.76-.185-1.7-1.846-.485-.847-.85-1.784-.85-1.784s-.07-.175-.197-.268c-.154-.113-.37-.148-.37-.148l-2.287.015s-.343.01-.468.161c-.112.135-.009.413-.009.413s1.79 4.25 3.817 6.39c1.857 1.96 3.965 1.83 3.965 1.83h.954z"/>
-      </svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.785 16.241s.288-.032.436-.194c.136-.148.132-.427.132-.427s-.02-1.304.576-1.496c.588-.19 1.341 1.26 2.14 1.816.605.42 1.064.328 1.064.328l2.138-.03s1.12-.07.588-.96c-.043-.073-.307-.656-1.58-1.862-1.332-1.261-1.154-1.057.45-3.24.978-1.33 1.368-2.14 1.246-2.487-.116-.33-.832-.243-.832-.243l-2.406.015s-.178-.025-.31.056c-.13.08-.212.264-.212.264s-.383 1.03-.893 1.907c-1.077 1.85-1.508 1.948-1.684 1.833-.408-.268-.306-1.074-.306-1.647 0-1.79.267-2.536-.522-2.73-.262-.063-.454-.104-1.123-.11-.858-.01-1.583.003-1.993.207-.273.135-.484.437-.355.454.158.02.517.098.707.36.245.338.236 1.095.236 1.095s.14 2.105-.327 2.366c-.32.178-.76-.185-1.7-1.846-.485-.847-.85-1.784-.85-1.784s-.07-.175-.197-.268c-.154-.113-.37-.148-.37-.148l-2.287.015s-.343.01-.468.161c-.112.135-.009.413-.009.413s1.79 4.25 3.817 6.39c1.857 1.96 3.965 1.83 3.965 1.83h.954z"/></svg>
     </a>
     <a href="https://instagram.com/drmuradkhibievich" target="_blank" class="header-btn" title="Instagram">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
@@ -377,7 +384,6 @@
         <select class="nav-select" id="selFaculty" disabled><option value="">Факультет</option></select>
         <select class="nav-select" id="selCourse" disabled><option value="">Курс</option></select>
         <select class="nav-select" id="selSubject" disabled><option value="">Предмет</option></select>
-
         <div id="testListContainer" style="margin-top: 8px;"></div>
       </div>
 
@@ -431,15 +437,11 @@
   <div class="setting-group">
     <div class="setting-title">Действия</div>
     <button class="btn" style="width:100%;margin-bottom:8px" id="btnRestart">Начать заново (с учетом настроек)</button>
-
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnToggleShuffleQ">Перемешать вопросы</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnToggleShuffleA">Перемешать варианты</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnReshuffle">Пересоздать порядок вопросов</button>
-
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnOnlyFav">Только избранные</button>
-
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px; border-color: var(--bad); color: var(--bad);" id="btnFinishSidebar">Завершить тест досрочно</button>
-
     <button class="btn btn-dark" style="width:100%" id="btnClearFav">Очистить избранное</button>
   </div>
 </div>
@@ -455,79 +457,39 @@
 
 <script>
 /* ============================================================
-   TELEGRAM MINI APP SDK
+   TELEGRAM MINI APP — ИНИЦИАЛИЗАЦИЯ
    ============================================================ */
-const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-let tgMainButtonBound = false;
+const tg = window.Telegram?.WebApp;
 
-function tgHaptic(type = 'impact', style = 'light') {
-  try {
-    if (!tgApp || !tgApp.HapticFeedback) return;
-    if (type === 'notification') tgApp.HapticFeedback.notificationOccurred(style);
-    else if (type === 'selection') tgApp.HapticFeedback.selectionChanged();
-    else tgApp.HapticFeedback.impactOccurred(style);
-  } catch (e) {}
-}
+if (tg) {
+  tg.ready();
+  tg.expand();
 
-function applyTelegramTheme() {
-  if (!tgApp || !tgApp.themeParams) return;
-  const p = tgApp.themeParams;
-  const root = document.documentElement;
-  if (p.bg_color) root.style.setProperty('--bg', p.bg_color);
-  if (p.secondary_bg_color) root.style.setProperty('--panel', p.secondary_bg_color);
-  if (p.text_color) root.style.setProperty('--text', p.text_color);
-  if (p.hint_color) root.style.setProperty('--muted', p.hint_color);
-  if (p.button_color) root.style.setProperty('--accent', p.button_color);
-  if (p.button_text_color) root.style.setProperty('--white', p.button_text_color);
-  if (p.bg_color) root.style.setProperty('--black', p.bg_color);
-}
+  // Применяем тему Telegram
+  if (tg.themeParams && Object.keys(tg.themeParams).length > 0) {
+    document.body.classList.add('tg-theme');
+  }
 
-function initTelegramMiniApp() {
-  if (!tgApp) return;
-  try {
-    tgApp.ready();
-    tgApp.expand();
-    applyTelegramTheme();
-    tgApp.onEvent('themeChanged', applyTelegramTheme);
-    if (tgApp.BackButton) {
-      tgApp.BackButton.onClick(() => {
-        if (document.getElementById('sidebar').classList.contains('show')) closeSidebar();
-        else if (state && state.session) openSidebar();
-        else tgApp.close();
-      });
+  // Отображаем имя пользователя (только UI, не для авторизации!)
+  const user = tg.initDataUnsafe?.user;
+  if (user) {
+    const firstName = user.first_name || '';
+    const headerTitle = document.querySelector('.header-title');
+    if (headerTitle && !headerTitle.textContent.trim()) {
+      // Добавим приветствие после загрузки теста
+      window._tgUserName = firstName;
     }
-    if (tgApp.MainButton) {
-      tgApp.MainButton.setText('Завершить тест');
-      tgApp.MainButton.onClick(async () => {
-        if (!state || !state.session) return;
-        const ok = await uiConfirm({title:'Завершить тест?',text:'Неотвеченные вопросы будут засчитаны как неверные.',icon:'warn',okText:'Завершить',cancelText:'Продолжить'});
-        if (ok) { tgHaptic('notification','success'); renderResult(); }
-      });
-      tgMainButtonBound = true;
-    }
-    refreshTelegramControls();
-  } catch (e) { console.warn('Telegram WebApp SDK init:', e); }
-}
+  }
 
-function refreshTelegramControls() {
-  if (!tgApp) return;
-  try {
-    const sidebarOpen = document.getElementById('sidebar')?.classList.contains('show');
-    if (tgApp.BackButton) {
-      if (sidebarOpen || (state && state.session)) tgApp.BackButton.show();
-      else tgApp.BackButton.hide();
+  // Кнопка "Назад" — закрывает sidebar или выходит
+  tg.BackButton.onClick(() => {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar.classList.contains('show')) {
+      closeSidebar();
+    } else {
+      tg.close();
     }
-    if (tgApp.MainButton && tgMainButtonBound) {
-      if (state && state.session) { tgApp.MainButton.setText('Завершить тест'); tgApp.MainButton.show(); }
-
-   else tgApp.MainButton.hide();
-    }
-  } catch (e) {}
-}
-
-function telegramUserInfo() {
-  const u = tgApp && tgApp.initDataUnsafe ? tgApp.initDataUnsafe.user : null;
-  return u ? {id:u.id, first_name:u.first_name, last_name:u.last_name, username:u.username, language_code:u.language_code} : null;
+  });
 }
 
 /* ============================================================
@@ -580,6 +542,41 @@ function applyTitles(testTitle){
   }
 }
 
+/* ============================================================
+   CLOUD STORAGE (Telegram) с fallback на localStorage
+   ============================================================ */
+const cloudStorage = {
+  async get(key) {
+    if (tg && tg.CloudStorage) {
+      return new Promise((resolve) => {
+        tg.CloudStorage.getItem(key, (err, value) => {
+          if (err) resolve(null);
+          else resolve(value);
+        });
+      });
+    }
+    return Promise.resolve(localStorage.getItem(key));
+  },
+  async set(key, value) {
+    if (tg && tg.CloudStorage) {
+      return new Promise((resolve) => {
+        tg.CloudStorage.setItem(key, value, (err) => resolve(!err));
+      });
+    }
+    localStorage.setItem(key, value);
+    return Promise.resolve(true);
+  },
+  async remove(key) {
+    if (tg && tg.CloudStorage) {
+      return new Promise((resolve) => {
+        tg.CloudStorage.removeItem(key, (err) => resolve(!err));
+      });
+    }
+    localStorage.removeItem(key);
+    return Promise.resolve(true);
+  }
+};
+
 function lsKey(){ return CURRENT_TEST_ID ? ('immuno_v4_' + CURRENT_TEST_ID) : 'immuno_v4_default'; }
 
 let state = {
@@ -602,9 +599,11 @@ let questionInterval = null;
 let questionTimeLeft = 0;
 let timeRemaining = 0;
 
-function loadState(){
+async function loadState(){
   try {
-    const s = JSON.parse(localStorage.getItem(lsKey()));
+    const raw = await cloudStorage.get(lsKey());
+    if (!raw) return;
+    const s = JSON.parse(raw);
     if (s) {
       state = { ...state, ...s, settings: { ...state.settings, ...s.settings } };
       if (s.session && s.session.order && s.session.order.length) {
@@ -616,7 +615,8 @@ function loadState(){
     }
   } catch(e){}
 }
-function saveState(){
+
+async function saveState(){
   try {
     const toSave = {
       answers: state.answers,
@@ -632,7 +632,7 @@ function saveState(){
         timeRemaining: timeRemaining
       } : null
     };
-    localStorage.setItem(lsKey(), JSON.stringify(toSave));
+    await cloudStorage.set(lsKey(), JSON.stringify(toSave));
   } catch(e){}
 }
 
@@ -801,10 +801,7 @@ function renderAllQuestions(){
       const ok = await uiConfirm({
         title: 'Завершить тест?',
         text: 'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.',
-        icon: 'danger',
-        okText: 'Завершить',
-        cancelText: 'Продолжить',
-        danger: true,
+        icon: 'danger', okText: 'Завершить', cancelText: 'Продолжить', danger: true,
       });
       if (ok) renderResult();
     };
@@ -815,6 +812,11 @@ function renderAllQuestions(){
       const qi = Number(btn.dataset.q);
       const origIdx = Number(btn.dataset.orig);
       if (state.session.answers[qi] !== undefined && state.settings.answerNow) return;
+
+      // Haptic feedback
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
 
       state.session.answers[qi] = origIdx;
       state.answers[qi] = { selected: origIdx, correct: origIdx === QUESTIONS[qi].correct };
@@ -966,6 +968,28 @@ function renderResult(){
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
 
+  // Отправка результата боту через sendData (если доступно)
+  if (tg && tg.sendData) {
+    try {
+      const resultData = {
+        action: 'test_finished',
+        testId: CURRENT_TEST_ID,
+        testTitle: CURRENT_TEST_TITLE,
+        correct: good,
+        total: total,
+        percent: pct,
+        grade: grade,
+        userId: tg.initDataUnsafe?.user?.id || null
+      };
+      tg.sendData(JSON.stringify(resultData));
+      // sendData закрывает Mini App автоматически
+      return;
+    } catch(e) {
+      console.warn('sendData failed:', e);
+    }
+  }
+
+  // Fallback: показываем результат в интерфейсе
   const area = document.getElementById('quizArea');
   area.innerHTML = `
     <div class="result">
@@ -979,21 +1003,12 @@ function renderResult(){
       </div>
       <div class="actions" style="justify-content:center">
         <button class="btn" id="resRestart">Пройти заново</button>
-        ${tgApp ? '<button class="btn btn-dark" id="resSendTelegram">Отправить результат боту</button>' : ''}
         ${bad > 0 ? `<button class="btn btn-dark" id="resErrors">Повторить ошибки</button>` : ''}
       </div>
     </div>
   `;
 
   document.getElementById('resRestart').onclick = () => startSession();
-  const sendResultBtn = document.getElementById('resSendTelegram');
-  if (sendResultBtn) sendResultBtn.onclick = () => {
-    if (!tgApp || typeof tgApp.sendData !== 'function') {
-      uiAlert({title:'Недоступно',text:'Отправка данных доступна при запуске внутри Telegram.',icon:'info'}); return;
-    }
-    const payload = {type:'test_result',testId:CURRENT_TEST_ID,title:CURRENT_TEST_TITLE,correct:good,incorrect:bad,total,percent:pct,grade,remainingTime:timeRemaining,user:telegramUserInfo()};
-    try { tgApp.sendData(JSON.stringify(payload)); } catch(e) { uiAlert({title:'Ошибка отправки',text:e.message,icon:'warn'}); }
-  };
   const errBtn = document.getElementById('resErrors');
   if (errBtn) {
     errBtn.onclick = () => {
@@ -1006,7 +1021,6 @@ function renderResult(){
   }
   updateStats();
   renderNavGrid();
-  refreshTelegramControls();
 }
 
 function startSession(customOrder = null){
@@ -1036,12 +1050,9 @@ function startSession(customOrder = null){
     order = order.slice(0, limit);
   }
 
-  /* FIX: сбрасываем общий счётчик перед стартом новой сессии */
   state.answers = {};
-
   state.session = {
     order,
-
     pos: 0,
     answers: {},
     mode: state.settings.answerNow ? 'normal' : 'exam',
@@ -1056,7 +1067,6 @@ function startSession(customOrder = null){
   startTimer();
   renderAllQuestions();
   updateStats();
-  refreshTelegramControls();
 }
 
 function startTimer(){
@@ -1100,15 +1110,7 @@ function _closeModal(result){
 
 function uiConfirm(opts){
   return new Promise(resolve => {
-    const {
-      title = 'Подтвердите действие',
-      text = '',
-      icon = 'question',
-      okText = 'OK',
-      cancelText = 'Отмена',
-      danger = false,
-    } = opts || {};
-
+    const { title = 'Подтвердите действие', text = '', icon = 'question', okText = 'OK', cancelText = 'Отмена', danger = false } = opts || {};
     const ov = document.getElementById('uiModal');
     const iconEl = document.getElementById('uiModalIcon');
     const titleEl = document.getElementById('uiModalTitle');
@@ -1119,17 +1121,12 @@ function uiConfirm(opts){
     if (icon === 'danger') iconEl.classList.add('danger');
     else if (icon === 'warn') iconEl.classList.add('warn');
 
-    iconEl.innerHTML =
-      icon === 'danger' ? ICON_DANGER :
-      icon === 'warn'   ? ICON_WARN :
-      icon === 'info'   ? ICON_INFO : ICON_QUESTION;
-
+    iconEl.innerHTML = icon === 'danger' ? ICON_DANGER : icon === 'warn' ? ICON_WARN : icon === 'info' ? ICON_INFO : ICON_QUESTION;
     titleEl.textContent = title;
     textEl.textContent = text;
     textEl.style.display = text ? 'block' : 'none';
 
     actionsEl.innerHTML = '';
-
     if (cancelText !== null){
       const cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn btn-dark';
@@ -1151,12 +1148,7 @@ function uiConfirm(opts){
 }
 
 function uiAlert(opts){
-  return uiConfirm({
-    okText: 'OK',
-    cancelText: null,
-    icon: 'info',
-    ...opts
-  });
+  return uiConfirm({ okText: 'OK', cancelText: null, icon: 'info', ...opts });
 }
 
 document.addEventListener('keydown', e => {
@@ -1202,7 +1194,6 @@ selUniversity.onchange = () => {
   resetSelect(selCourse, 'Курс');
   resetSelect(selSubject, 'Предмет');
   testListContainer.innerHTML = '';
-
   const u = getUni();
   if (u && Array.isArray(u.faculties) && u.faculties.length) {
     fillSelect(selFaculty, u.faculties, 'Факультет');
@@ -1214,7 +1205,6 @@ selFaculty.onchange = () => {
   resetSelect(selCourse, 'Курс');
   resetSelect(selSubject, 'Предмет');
   testListContainer.innerHTML = '';
-
   const f = getFac();
   if (f && Array.isArray(f.courses) && f.courses.length) {
     fillSelect(selCourse, f.courses, 'Курс');
@@ -1225,7 +1215,6 @@ selFaculty.onchange = () => {
 selCourse.onchange = () => {
   resetSelect(selSubject, 'Предмет');
   testListContainer.innerHTML = '';
-
   const c = getCourse();
   if (c && Array.isArray(c.subjects) && c.subjects.length) {
     fillSelect(selSubject, c.subjects, 'Предмет');
@@ -1235,7 +1224,6 @@ selCourse.onchange = () => {
 
 selSubject.onchange = () => {
   testListContainer.innerHTML = '';
-
   const s = getSubject();
   if (!s || !Array.isArray(s.tests) || s.tests.length === 0) {
     testListContainer.innerHTML = `<div style="text-align: center; color: var(--muted); font-size: 13px; padding: 10px;">В этом предмете пока нет тестов</div>`;
@@ -1245,17 +1233,11 @@ selSubject.onchange = () => {
   const details = document.createElement('details');
   details.className = 'test-dropdown';
   details.open = true;
-
-  details.innerHTML = `
-    <summary>Выберите тест (${s.tests.length})</summary>
-    <div class="test-list" id="innerTestList"></div>
-  `;
-
+  details.innerHTML = `<summary>Выберите тест (${s.tests.length})</summary><div class="test-list" id="innerTestList"></div>`;
   const list = details.querySelector('#innerTestList');
 
   s.tests.forEach((t) => {
     const qCount = parse(t.raw).length;
-    
     const row = document.createElement('div');
     row.className = 'test-item-row';
     row.innerHTML = `
@@ -1271,14 +1253,11 @@ selSubject.onchange = () => {
         await uiAlert({ title: 'Пусто', text: 'В этом тесте нет распознанных вопросов.', icon: 'warn' });
         return;
       }
-
       if (state.session) {
         const ok = await uiConfirm({
           title: 'Открыть другой тест?',
           text: 'Текущий прогресс будет сохранён, но активной станет новая сессия.',
-          icon: 'warn',
-          okText: 'Открыть',
-          cancelText: 'Отмена',
+          icon: 'warn', okText: 'Открыть', cancelText: 'Отмена',
         });
         if (!ok) return;
       }
@@ -1290,10 +1269,9 @@ selSubject.onchange = () => {
       QUESTIONS = parse(t.raw);
       TOTAL = QUESTIONS.length;
 
-      loadStateForCurrentTest();
+      await loadStateForCurrentTest();
       resetStateForNewTest();
-      saveState();
-      /* FIX: сразу обновляем счётчик, чтобы не висели старые цифры */
+      await saveState();
       updateStats();
 
       document.getElementById('sideMaxQ').textContent = TOTAL;
@@ -1303,17 +1281,14 @@ selSubject.onchange = () => {
       startSession();
       closeSidebar();
     };
-
     list.appendChild(row);
   });
-
   testListContainer.appendChild(details);
 };
 
-function loadStateForCurrentTest(){
+async function loadStateForCurrentTest(){
   state = {
-    answers: {},
-    favorites: {},
+    answers: {}, favorites: {},
     settings: {
       answerNow: state.settings.answerNow,
       shuffleQ: state.settings.shuffleQ,
@@ -1325,7 +1300,7 @@ function loadStateForCurrentTest(){
     },
     session: null
   };
-  loadState();
+  await loadState();
   applyTitles(CURRENT_TEST_TITLE);
 }
 
@@ -1379,8 +1354,17 @@ navRetryBtn.onclick = () => loadAndRenderHierarchy();
    ============================================================ */
 const overlay = document.getElementById('sidebarOverlay');
 const sidebar = document.getElementById('sidebar');
-function openSidebar() { overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); refreshTelegramControls(); }
-function closeSidebar() { overlay.classList.remove('show'); sidebar.classList.remove('show'); refreshTelegramControls(); }
+function openSidebar() {
+  overlay.classList.add('show');
+  sidebar.classList.add('show');
+  updateSidebarUI();
+  if (tg && tg.BackButton) tg.BackButton.show();
+}
+function closeSidebar() {
+  overlay.classList.remove('show');
+  sidebar.classList.remove('show');
+  if (tg && tg.BackButton) tg.BackButton.hide();
+}
 
 document.getElementById('openSettingsBtn').onclick = openSidebar;
 document.getElementById('closeSettingsBtn').onclick = closeSidebar;
@@ -1405,7 +1389,6 @@ function updateSidebarUI() {
 
   document.getElementById('btnToggleShuffleQ').textContent = state.settings.shuffleQ ? 'Отменить перемешивание вопросов' : 'Перемешать вопросы';
   document.getElementById('btnToggleShuffleQ').className = state.settings.shuffleQ ? 'btn btn-active-toggle' : 'btn btn-dark';
-
   document.getElementById('btnToggleShuffleA').textContent = state.settings.shuffleA ? 'Отменить перемешивание ответов' : 'Перемешать варианты';
   document.getElementById('btnToggleShuffleA').className = state.settings.shuffleA ? 'btn btn-active-toggle' : 'btn btn-dark';
 
@@ -1418,10 +1401,7 @@ function updateSidebarUI() {
     if (allBtn) { allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); }
   } else {
     const match = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`);
-    if (match) {
-      match.classList.remove('btn-dark');
-      match.classList.add('btn-active-toggle');
-    }
+    if (match) { match.classList.remove('btn-dark'); match.classList.add('btn-active-toggle'); }
   }
 }
 
@@ -1433,10 +1413,7 @@ chkShuffleQ.onchange = (e) => {
 };
 chkShuffleA.onchange = (e) => { state.settings.shuffleA = e.target.checked; saveState(); updateSidebarUI(); };
 testTimerInput.onchange = (e) => { state.settings.testTimerMinutes = Number(e.target.value) || 15; saveState(); };
-questionTimerInput.onchange = (e) => {
-  state.settings.questionTimerSec = Math.max(0, Number(e.target.value) || 0);
-  saveState();
-};
+questionTimerInput.onchange = (e) => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value) || 0); saveState(); };
 
 sideQCount.onchange = (e) => {
   let val = Number(e.target.value);
@@ -1444,8 +1421,7 @@ sideQCount.onchange = (e) => {
   if (val > TOTAL) val = TOTAL;
   state.settings.questionLimit = val;
   e.target.value = val === TOTAL ? '' : val;
-  saveState();
-  updateSidebarUI();
+  saveState(); updateSidebarUI();
 };
 
 document.querySelectorAll('[data-limit]').forEach(btn => {
@@ -1453,8 +1429,7 @@ document.querySelectorAll('[data-limit]').forEach(btn => {
     const val = btn.dataset.limit;
     if (val === 'all') state.settings.questionLimit = TOTAL;
     else state.settings.questionLimit = Math.min(Number(val), TOTAL);
-    saveState();
-    updateSidebarUI();
+    saveState(); updateSidebarUI();
   };
 });
 
@@ -1471,51 +1446,34 @@ document.getElementById('btnRestart').onclick = async () => {
   const ok = await uiConfirm({
     title: 'Начать тест заново?',
     text: 'Текущий прогресс будет сброшен. Продолжить?',
-    icon: 'warn',
-    okText: 'Начать заново',
-    cancelText: 'Отмена',
+    icon: 'warn', okText: 'Начать заново', cancelText: 'Отмена',
   });
-  if (ok) {
-    startSession();
-    closeSidebar();
-  }
+  if (ok) { startSession(); closeSidebar(); }
 };
 
 document.getElementById('btnToggleShuffleQ').onclick = () => {
   state.settings.shuffleQ = !state.settings.shuffleQ;
   if (!state.settings.shuffleQ) state.settings.frozenOrder = null;
-  saveState();
-  updateSidebarUI();
-  startSession();
+  saveState(); updateSidebarUI(); startSession();
 };
 
 document.getElementById('btnToggleShuffleA').onclick = () => {
   state.settings.shuffleA = !state.settings.shuffleA;
-  saveState();
-  updateSidebarUI();
-  startSession();
+  saveState(); updateSidebarUI(); startSession();
 };
 
 document.getElementById('btnReshuffle').onclick = () => {
   state.settings.frozenOrder = null;
-  saveState();
-  startSession();
-  closeSidebar();
+  saveState(); startSession(); closeSidebar();
 };
 
 document.getElementById('btnOnlyFav').onclick = async () => {
   const favs = Object.keys(state.favorites).map(Number);
   if (!favs.length) {
-    await uiAlert({
-      title: 'Избранных нет',
-      text: 'Добавьте вопросы в избранное, нажимая на звезду в карточке вопроса.',
-      icon: 'info',
-      okText: 'Понятно',
-    });
+    await uiAlert({ title: 'Избранных нет', text: 'Добавьте вопросы в избранное, нажимая на звезду в карточке вопроса.', icon: 'info', okText: 'Понятно' });
     return;
   }
-  startSession(favs);
-  closeSidebar();
+  startSession(favs); closeSidebar();
 };
 
 document.getElementById('btnFinishSidebar').onclick = async () => {
@@ -1526,43 +1484,33 @@ document.getElementById('btnFinishSidebar').onclick = async () => {
   const ok = await uiConfirm({
     title: 'Завершить тест досрочно?',
     text: 'Неотвеченные вопросы будут засчитаны как неверные.',
-    icon: 'danger',
-    okText: 'Завершить',
-    cancelText: 'Отмена',
-    danger: true,
+    icon: 'danger', okText: 'Завершить', cancelText: 'Отмена', danger: true,
   });
-  if (ok) {
-    closeSidebar();
-    renderResult();
-  }
+  if (ok) { closeSidebar(); renderResult(); }
 };
 
 document.getElementById('btnClearFav').onclick = async () => {
   const ok = await uiConfirm({
     title: 'Очистить избранное?',
     text: 'Все отмеченные вопросы будут удалены из избранного.',
-    icon: 'warn',
-    okText: 'Очистить',
-    cancelText: 'Отмена',
+    icon: 'warn', okText: 'Очистить', cancelText: 'Отмена',
   });
-  if (ok) {
-    state.favorites = {};
-    saveState(); updateStats(); closeSidebar();
-  }
+  if (ok) { state.favorites = {}; saveState(); updateStats(); closeSidebar(); }
 };
 
 /* ============================================================
    INIT
    ============================================================ */
-updateStats();
-loadAndRenderHierarchy();
-initTelegramMiniApp();
-// Light tactile feedback for answer selection; no dependency on Telegram.
-document.addEventListener('click', e => {
-  if (e.target.closest('.opt:not(.disabled)')) tgHaptic('impact','light');
-}, true);
+(async function init() {
+  updateStats();
+  await loadAndRenderHierarchy();
+
+  // Если есть имя пользователя Telegram — добавим в заголовок после загрузки
+  if (window._tgUserName && !CURRENT_TEST_TITLE) {
+    const site = (DB && DB.siteTitle) ? DB.siteTitle : 'Тесты';
+    document.querySelector('.header-title').textContent = `${window._tgUserName} · ${site}`;
+  }
+})();
 </script>
 </body>
 </html>
-
-
