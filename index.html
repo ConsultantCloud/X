@@ -17,42 +17,9 @@
     --timer-bg: #ffffff; --timer-text: #000000;
   }
 
-  body.light-theme {
-    color-scheme: light;
-    --bg: #f4f4f8; --panel: #ffffff; --panel2: #f0f0f5; --border: #d8d8e0;
-    --text: #1c1c1e; --muted: #7c7c82; --accent: #2f7bf6;
-    --good: #2fb457; --bad: #e5484d; --star: #f5b800;
-    --btn-bg: #2f7bf6; --btn-text: #ffffff;
-    --white: #ffffff; --black: #000000;
-    --timer-bg: #1c1c1e; --timer-text: #ffffff;
-  }
-
-  body.tg-light {
-    color-scheme: light;
-    --bg: var(--tg-theme-bg-color, #f4f4f8);
-    --panel: var(--tg-theme-secondary-bg-color, #ffffff);
-    --panel2: var(--tg-theme-section-bg-color, #f0f0f5);
-    --border: var(--tg-theme-section-separator-color, #d8d8e0);
-    --text: var(--tg-theme-text-color, #1c1c1e);
-    --muted: var(--tg-theme-hint-color, #7c7c82);
-    --accent: var(--tg-theme-link-color, #2f7bf6);
-    --timer-bg: #1c1c1e; --timer-text: #ffffff;
-  }
-  body.tg-dark {
-    color-scheme: dark;
-    --bg: var(--tg-theme-bg-color, #0a0a0a);
-    --panel: var(--tg-theme-secondary-bg-color, #141414);
-    --panel2: var(--tg-theme-section-bg-color, #1f1f1f);
-    --border: var(--tg-theme-section-separator-color, #333);
-    --text: var(--tg-theme-text-color, #e8e8e8);
-    --muted: var(--tg-theme-hint-color, #888);
-    --accent: var(--tg-theme-link-color, #4a9eff);
-    --timer-bg: #ffffff; --timer-text: #000000;
-  }
-
   *{box-sizing:border-box; margin:0; padding:0;}
   html, body { width: 100%; height: 100%; overflow: hidden; font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial,sans-serif; background:var(--bg); color:var(--text); -webkit-text-size-adjust: 100%; }
-  body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
+  body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
 
   header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:10; width: 100%; flex-shrink: 0;}
   .header-title{font-size:16px;font-weight:600;color:var(--text); line-height: 1.2;}
@@ -159,26 +126,11 @@
   .setting-group{margin-bottom:16px}
   .setting-title{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:0.5px;margin-bottom:8px}
   .setting-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;font-size:14px; color:var(--text);}
-  .setting-hint{font-size:11px;color:var(--muted);line-height:1.3}
-
-  /* Аккуратные чекбоксы в обеих темах */
+  /* Нативные чекбоксы — всегда ровная галочка */
   .setting-row input[type="checkbox"]{
-    width:18px; height:18px; cursor:pointer;
-    appearance:none; -webkit-appearance:none;
-    border:2px solid var(--border); border-radius:5px;
-    background: var(--panel2); position:relative; flex-shrink:0;
-    transition: border-color .15s, background .15s;
+    width:18px; height:18px; cursor:pointer; flex-shrink:0;
+    accent-color: var(--accent);
   }
-  .setting-row input[type="checkbox"]:hover{ border-color: var(--muted); }
-  .setting-row input[type="checkbox"]:checked{
-    background: var(--accent); border-color: var(--accent);
-  }
-  .setting-row input[type="checkbox"]:checked::after{
-    content:''; position:absolute; left:4px; top:0px;
-    width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0;
-    transform: rotate(45deg);
-  }
-
   .setting-input{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;width:100%;font-size:14px;margin-bottom:8px;outline:none}
   .setting-input:focus{border-color:var(--accent)}
   .setting-hint{font-size:11px;color:var(--muted);line-height:1.3}
@@ -237,7 +189,7 @@
   body:not(.is-telegram) .tg-only-btn { display: none !important; }
 </style>
 </head>
-<body style="background-color: #0a0a0a;">
+<body>
 
 <header>
   <div class="header-title"></div>
@@ -381,44 +333,14 @@
 
 <script>
 /* ============================================================
-   ТЕМА (БРАУЗЕР — ВСЕГДА ТЁМНАЯ, КАК TELEGRAM DARK)
+   TELEGRAM
    ============================================================ */
 const tg = window.Telegram?.WebApp;
 const isTelegram = !!tg;
 
-function applyTheme() {
-  document.body.classList.remove('light-theme', 'tg-light', 'tg-dark');
-
-  let isDark = true;
-
-  if (isTelegram) {
-    document.body.classList.add('is-telegram');
-    if (tg.colorScheme === 'light') {
-      document.body.classList.add('tg-light');
-      isDark = false;
-    } else {
-      document.body.classList.add('tg-dark');
-      isDark = true;
-    }
-  } else {
-    // Браузер: всегда тёмная тема (как Telegram dark), независимо от системы
-    isDark = true;
-  }
-
-  const metaTheme = document.getElementById('themeColorMeta');
-  if (isDark) {
-    document.body.style.backgroundColor = '#0a0a0a';
-    if (metaTheme) metaTheme.setAttribute('content', '#0a0a0a');
-  } else {
-    document.body.style.backgroundColor = '#f4f4f8';
-    if (metaTheme) metaTheme.setAttribute('content', '#f4f4f8');
-  }
-}
-
 if (isTelegram) {
   tg.ready(); tg.expand();
-  applyTheme();
-  tg.onEvent('themeChanged', applyTheme);
+  document.body.classList.add('is-telegram');
 
   const user = tg.initDataUnsafe?.user;
   if (user) {
@@ -441,8 +363,6 @@ if (isTelegram) {
       else tg.close();
     });
   }
-} else {
-  applyTheme();
 }
 
 /* ============================================================
@@ -460,7 +380,7 @@ function parse(raw){
     const q = lines[0]; const opts = []; let correct = -1;
     for (let i = 1; i < lines.length; i++){
       const l = lines[i];
-      if (l.startsWith('+')) { correct = opts.length; opts.push(l.slice(1).trim()); }
+      if (l.startsWith('+') || l.startsWith('*')) { correct = opts.length; opts.push(l.slice(1).trim()); }
       else if (l.startsWith('−') || l.startsWith('-')) { opts.push(l.slice(1).trim()); }
     }
     if (q && opts.length && correct >= 0) out.push({ q, opts, correct });
@@ -571,6 +491,16 @@ const ICON_STAR_FILLED = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="c
 const ICON_ARROW_RIGHT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
 
+function syncAnswersFromSession(){
+  state.answers = {};
+  if (!state.session) return;
+  for (const qi in state.session.answers){
+    const a = state.session.answers[qi];
+    if (a === undefined || a === null) continue;
+    state.answers[qi] = { selected: a, correct: a !== -1 && a === QUESTIONS[qi].correct };
+  }
+}
+
 function updateStats(){
   const answered = Object.keys(state.answers).length;
   let good = 0, bad = 0;
@@ -594,7 +524,7 @@ function renderNavGrid(){
     btn.textContent = qIndex + 1;
     const ans = state.session.answers[qIndex];
     if (ans !== undefined && ans !== null){
-      if (state.settings.answerNow) { if (ans === QUESTIONS[qIndex].correct) btn.classList.add('good'); else btn.classList.add('bad'); }
+      if (state.settings.answerNow) { if (ans !== -1 && ans === QUESTIONS[qIndex].correct) btn.classList.add('good'); else btn.classList.add('bad'); }
       else btn.classList.add('white-passed');
     }
     btn.onclick = () => {
@@ -711,7 +641,7 @@ function attachEvents() {
   });
 
   area.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveStateSync(); stopQuestionTimer(); applyAnswerStyles(qi); };
+    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveStateSync(); stopQuestionTimer(); applyAnswerStyles(qi); updateStats(); };
   });
 
   area.querySelectorAll('.next-btn').forEach(btn => {
@@ -829,7 +759,6 @@ function renderResult(){
   const errBtn = document.getElementById('resErrors');
   if (errBtn) {
     errBtn.onclick = () => {
-      // Только реально неверные (не пропущенные)
       const errs = finishedSession.order.filter(qi => {
         const a = finishedSession.answers[qi];
         return a !== undefined && a !== null && a !== -1 && a !== QUESTIONS[qi].correct;
@@ -861,6 +790,7 @@ async function startSession(customOrder = null, restore = false){
   document.getElementById('navContainer').classList.remove('hidden');
 
   if (restore && state.session) {
+    syncAnswersFromSession();
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining <= 60);
     if (timeRemaining > 0) startTimer();
@@ -877,6 +807,8 @@ async function startSession(customOrder = null, restore = false){
     const limit = state.settings.questionLimit > 0 ? Math.min(state.settings.questionLimit, TOTAL) : TOTAL;
     order = order.slice(0, limit);
   }
+
+  if (!order.length) { uiAlert({ title: 'Нет вопросов', text: 'Нет вопросов для запуска.', icon: 'info' }); return; }
 
   state.answers = {};
   state.session = { order, pos: 0, answers: {}, mode: state.settings.answerNow ? 'normal' : 'exam', qShuffledOpts: {} };
@@ -899,7 +831,7 @@ function startTimer(){
 }
 function stopTimer(){ clearInterval(timerInterval); }
 
-function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
 
 /* ============================================================
    МОДАЛЬНЫЕ ОКНА
@@ -1015,7 +947,7 @@ function updateSidebarUI() {
   else { const match = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (match) { match.classList.remove('btn-dark'); match.classList.add('btn-active-toggle'); } }
 }
 
-chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveStateSync(); renderNavGrid(); };
+chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); else renderNavGrid(); };
 chkShuffleQ.onchange = (e) => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); };
 chkShuffleA.onchange = (e) => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); };
 testTimerInput.onchange = (e) => { state.settings.testTimerMinutes = Number(e.target.value) || 15; saveStateSync(); };
@@ -1025,7 +957,7 @@ document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => {
 
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes * 60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
-document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes * 60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); };
+document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes * 60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
 document.getElementById('btnRestart').onclick = async () => { const ok = await uiConfirm({ title: 'Начать заново?', text: 'Текущий прогресс будет сброшен.', icon: 'warn', okText: 'Начать', cancelText: 'Отмена' }); if (ok) { await startSession(); closeSidebar(); } };
 
 document.getElementById('btnToggleShuffleQ').onclick = async () => {
@@ -1049,7 +981,13 @@ document.getElementById('btnToggleShuffleA').onclick = async () => {
   await startSession();
 };
 
-document.getElementById('btnReshuffle').onclick = async () => { state.settings.frozenOrder = null; saveStateSync(); await startSession(); closeSidebar(); };
+document.getElementById('btnReshuffle').onclick = async () => {
+  if (state.session) {
+    const ok = await uiConfirm({ title: 'Пересоздать порядок?', text: 'Текущий прогресс будет сброшен.', icon: 'warn', okText: 'Пересоздать', cancelText: 'Отмена' });
+    if (!ok) return;
+  }
+  state.settings.frozenOrder = null; saveStateSync(); await startSession(); closeSidebar();
+};
 document.getElementById('btnOnlyFav').onclick = async () => { const favs = Object.keys(state.favorites).map(Number); if (!favs.length) { await uiAlert({ title: 'Избранных нет', text: 'Добавьте вопросы в избранное.', icon: 'info' }); return; } await startSession(favs); closeSidebar(); };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session) { await uiAlert({ title: 'Нет теста', text: 'Сначала откройте тест.', icon: 'info' }); return; } const ok = await uiConfirm({ title: 'Завершить досрочно?', text: 'Неотвеченные вопросы будут засчитаны как пропущенные.', icon: 'danger', okText: 'Завершить', cancelText: 'Отмена', danger: true }); if (ok) { closeSidebar(); renderResult(); } };
 document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title: 'Очистить избранное?', text: 'Все вопросы будут удалены из избранного.', icon: 'warn', okText: 'Очистить', cancelText: 'Отмена' }); if (ok) { state.favorites = {}; saveStateSync(); updateStats(); closeSidebar(); } };
