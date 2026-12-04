@@ -52,10 +52,39 @@
   .nav-btn.bad{background:rgba(231,76,60,0.2); border-color:var(--bad); color:var(--bad)}
   .nav-btn.white-passed{background:rgba(255,255,255,0.15); border-color:var(--text); color:var(--text)}
 
-  .swipe-container { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; border-radius: 12px; flex: 1; }
-  .swipe-container::-webkit-scrollbar { display: none; }
+  /* Контейнер для свайпа */
+.swipe-container { 
+  display: flex; 
+  overflow-x: auto; 
+  overflow-y: hidden; 
+  scroll-snap-type: x mandatory; 
+  scroll-behavior: smooth; 
+  -webkit-overflow-scrolling: touch; 
+  scrollbar-width: none; 
+  width: 100%; 
+  border-radius: 12px; 
+  flex: 1; 
+}
+.swipe-container::-webkit-scrollbar { display: none; }
 
-  .card{ flex: 0 0 100%; scroll-snap-align: start; background:var(--panel); border-radius:12px; padding:20px; border:1px solid var(--border); position:relative; box-sizing: border-box; margin-bottom: 20px; width: 100%; overflow-wrap: break-word; word-wrap: break-word; height: max-content; max-height: 100%; overflow-y: auto; }
+/* Сама карточка */
+.card{ 
+  flex: 0 0 100%; 
+  min-width: 100%; /* Жестко фиксируем ширину */
+  box-sizing: border-box; /* Учитываем паддинги в ширину */
+  scroll-snap-align: start; 
+  scroll-snap-stop: always; /* Запрещает пролетать мимо карточек */
+  background:var(--panel); 
+  border-radius:12px; 
+  padding:20px; 
+  border:1px solid var(--border); 
+  position:relative; 
+  margin: 0; /* Убрали нижний отступ, он ломал верстку */
+  height: calc(100% - 10px); /* Высота ровно по контейнеру */
+  overflow-y: auto; /* Внутренняя прокрутка, если текст длинный */
+  overflow-wrap: break-word; 
+  word-wrap: break-word; 
+}
   .q-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px; gap: 10px;}
   .q-titles{display: flex; flex-direction: column; gap: 4px; flex:1; min-width:0;}
   .q-num{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:0.5px;text-transform:uppercase}
