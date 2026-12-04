@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="color-scheme" content="dark light">
 <title></title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -16,7 +17,7 @@
     --timer-bg: #ffffff; --timer-text: #000000;
   }
 
-  /* Светлая тема (системная или Telegram) */
+  /* Светлая тема (для браузера) */
   body.light-theme {
     --bg: #f2f2f7; --panel: #ffffff; --panel2: #ffffff; --border: #d1d1d6;
     --text: #000000; --muted: #8e8e93; --accent: #007aff;
@@ -26,7 +27,7 @@
     --timer-bg: #000000; --timer-text: #ffffff;
   }
 
-  /* Переопределение для Telegram */
+  /* Темы из Telegram */
   body.tg-light {
     --bg: var(--tg-theme-bg-color, #f2f2f7);
     --panel: var(--tg-theme-secondary-bg-color, #ffffff);
@@ -68,7 +69,6 @@
   .stats-row b.good{color:var(--good)}
   .stats-row b.bad{color:var(--bad)}
   
-  /* Таймер сделан явно контрастным */
   .timer-badge{background:var(--timer-bg);color:var(--timer-text);padding:6px 12px;border-radius:20px;font-weight:bold;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px; font-size:13px; border: 1px solid var(--border);}
   .timer-badge.warn{background:var(--bad);color:#fff; border-color:var(--bad);}
   .progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
@@ -131,7 +131,7 @@
   .btn:disabled{opacity:0.5;cursor:not-allowed}
   .btn-dark{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
   .btn-dark:hover{background:var(--border)}
-  .btn-active-toggle { background: var(--accent); color: var(--white); border-color: var(--accent); }
+  .btn-active-toggle { background: var(--accent); color:var(--white); border-color: var(--accent); }
   .btn-active-toggle:hover { opacity:0.9; }
 
   footer{text-align:center;color:var(--muted);font-size:12px;padding:10px;flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 6px;}
@@ -361,7 +361,7 @@
 
 <script>
 /* ============================================================
-   ТЕМА (Системная и Telegram)
+   ТЕМА
    ============================================================ */
 const tg = window.Telegram?.WebApp;
 const isTelegram = !!tg;
@@ -380,8 +380,7 @@ function applyTheme() {
 }
 
 if (isTelegram) {
-  tg.ready();
-  tg.expand();
+  tg.ready(); tg.expand();
   applyTheme();
   tg.onEvent('themeChanged', applyTheme);
 
@@ -454,31 +453,72 @@ function applyTitles(testTitle){
 }
 
 /* ============================================================
-   CLOUD STORAGE
+   СИНХРОННОЕ СОХРАНЕНИЕ (ГЛАВНОЕ ИСПРАВЛЕНИЕ)
    ============================================================ */
-const cloudStorage = {
-  async get(key) {
+function getSaveKey() {
+  return CURRENT_TEST_ID ? ('immuno_v5_' + CURRENT_TEST_ID) : 'immuno_v5_default';
+}
+
+function saveStateSync() {
+  try {
+    const toSave = {
+      testId: CURRENT_TEST_ID,
+      answers: state.answers,
+      favorites: state.favorites,
+      settings: state.settings,
+      session: state.session ? {
+        order: state.session.order,
+        pos: state.session.pos,
+        answers: state.session.answers,
+        mode: state.session.mode,
+        qShuffledOpts: state.session.qShuffledOpts || {},
+        timeRemaining: timeRemaining
+      } : null
+    };
+    localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
+    
+    // Дублируем в CloudStorage (асинхронно, не блокирует)
     if (tg && tg.CloudStorage) {
-      const val = await new Promise(r => tg.CloudStorage.getItem(key, (e, v) => r(e ? null : v)));
-      if (val) return val;
+      tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(toSave), () => {});
     }
-    return localStorage.getItem(key);
-  },
-  async set(key, value) {
-    if (tg && tg.CloudStorage && value.length <= 4096) {
-      const ok = await new Promise(r => tg.CloudStorage.setItem(key, value, e => r(!e)));
-      if (ok) return true;
-    }
-    try { localStorage.setItem(key, value); return true; } catch(e) { return false; }
-  },
-  async remove(key) {
-    if (tg && tg.CloudStorage) await new Promise(r => tg.CloudStorage.removeItem(key, e => r(!e)));
-    localStorage.removeItem(key); return true;
+  } catch(e) {
+    console.warn('Save failed:', e);
   }
-};
+}
 
-function lsKey(){ return CURRENT_TEST_ID ? ('immuno_v4_' + CURRENT_TEST_ID) : 'immuno_v4_default'; }
+// Функция для асинхронной загрузки (нужна только при старте)
+async function loadStateAsync() {
+  try {
+    let raw = null;
+    // Пробуем localStorage (он быстрее и надежнее)
+    raw = localStorage.getItem(getSaveKey());
+    
+    // Если там пусто, пробуем CloudStorage
+    if (!raw && tg && tg.CloudStorage) {
+      raw = await new Promise(r => tg.CloudStorage.getItem(getSaveKey(), (e, v) => r(e ? null : v)));
+    }
 
+    if (raw) {
+      const s = JSON.parse(raw);
+      state.answers = s.answers || {};
+      state.favorites = s.favorites || {};
+      if (s.settings) state.settings = { ...state.settings, ...s.settings };
+      
+      if (s.session && s.session.order && s.session.order.length > 0) {
+        state.session = s.session;
+        timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
+      } else {
+        state.session = null;
+      }
+    }
+  } catch(e) {
+    console.error('Load state failed:', e);
+  }
+}
+
+/* ============================================================
+   ЛОГИКА
+   ============================================================ */
 let state = {
   answers: {}, favorites: {},
   settings: { answerNow: true, shuffleQ: false, shuffleA: false, testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0, frozenOrder: null },
@@ -486,28 +526,6 @@ let state = {
 };
 
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
-
-async function loadState(){
-  try {
-    const raw = await cloudStorage.get(lsKey());
-    if (raw) {
-      const s = JSON.parse(raw);
-      state = { ...state, ...s, settings: { ...state.settings, ...s.settings } };
-      if (s.session && s.session.order && s.session.order.length) {
-        state.session = s.session;
-        timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
-      } else { state.session = null; }
-    }
-  } catch(e){}
-}
-async function saveState(){
-  try {
-    await cloudStorage.set(lsKey(), JSON.stringify({
-      answers: state.answers, favorites: state.favorites, settings: state.settings,
-      session: state.session ? { testId: CURRENT_TEST_ID, order: state.session.order, pos: state.session.pos, answers: state.session.answers, mode: state.session.mode, qShuffledOpts: state.session.qShuffledOpts || {}, timeRemaining } : null
-    }));
-  } catch(e){}
-}
 
 function shuffle(arr){
   const a = arr.slice();
@@ -551,7 +569,7 @@ function renderNavGrid(){
     btn.onclick = () => {
       const container = document.getElementById('swipeContainer');
       container.scrollTo({ left: i * container.clientWidth, behavior: 'smooth' });
-      state.session.pos = i; saveState(); renderNavGrid();
+      state.session.pos = i; saveStateSync(); renderNavGrid();
     };
     grid.appendChild(btn);
   });
@@ -615,14 +633,17 @@ function renderAllQuestions(){
   attachEvents();
   
   const container = document.getElementById('swipeContainer');
-  setTimeout(() => { container.scrollTo({ left: state.session.pos * container.clientWidth, behavior: 'instant' }); startQuestionTimer(); }, 10);
+  setTimeout(() => { 
+    container.scrollTo({ left: state.session.pos * container.clientWidth, behavior: 'instant' }); 
+    startQuestionTimer(); 
+  }, 50);
 }
 
 function attachEvents() {
   const area = document.getElementById('quizArea');
 
   area.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveState(); updateStats();
+    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveStateSync(); updateStats();
       btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
       btn.classList.toggle('active', !!state.favorites[qi]);
     };
@@ -645,7 +666,7 @@ function attachEvents() {
       
       state.session.answers[qi] = origIdx;
       state.answers[qi] = { selected: origIdx, correct: origIdx === QUESTIONS[qi].correct };
-      saveState();
+      saveStateSync();
 
       if (state.settings.answerNow) { 
         stopQuestionTimer(); 
@@ -659,19 +680,18 @@ function attachEvents() {
   });
 
   area.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveState(); stopQuestionTimer(); applyAnswerStyles(qi); };
+    btn.onclick = () => { const qi = Number(btn.dataset.q); state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false }; saveStateSync(); stopQuestionTimer(); applyAnswerStyles(qi); };
   });
 
   area.querySelectorAll('.next-btn').forEach(btn => {
     btn.onclick = () => {
       const idx = Number(btn.dataset.idx); const container = document.getElementById('swipeContainer');
-      if (idx < state.session.order.length - 1) { container.scrollTo({ left: (idx + 1) * container.clientWidth, behavior: 'smooth' }); state.session.pos = idx + 1; saveState(); renderNavGrid(); }
+      if (idx < state.session.order.length - 1) { container.scrollTo({ left: (idx + 1) * container.clientWidth, behavior: 'smooth' }); state.session.pos = idx + 1; saveStateSync(); renderNavGrid(); }
       else renderResult();
     };
   });
 }
 
-// Новый метод: обновляет стили и блокирует кнопки БЕЗ пересоздания карточки (предотвращает зависание скролла)
 function applyAnswerStyles(qIndex) {
   const card = document.getElementById('card-' + qIndex);
   if (!card) return;
@@ -692,7 +712,6 @@ function applyAnswerStyles(qIndex) {
     else if (isSel) opt.classList.add('wrong');
   });
 
-  // Убираем кнопку "Показать ответ", если она есть
   const showAnsBtn = card.querySelector('.show-ans');
   if (showAnsBtn) showAnsBtn.remove();
 }
@@ -713,9 +732,9 @@ function autoFailCurrentQuestion(){
   const qi = state.session.order[state.session.pos];
   if (state.session.answers[qi] !== undefined && state.session.answers[qi] !== null) return;
   state.session.answers[qi] = -1; state.answers[qi] = { selected: -1, correct: false };
-  saveState(); updateStats();
+  saveStateSync(); updateStats();
   const container = document.getElementById('swipeContainer'); const next = state.session.pos + 1;
-  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveState(); renderNavGrid(); applyAnswerStyles(qi); }
+  if (next < state.session.order.length) { container.scrollTo({ left: next * container.clientWidth, behavior: 'smooth' }); state.session.pos = next; saveStateSync(); renderNavGrid(); applyAnswerStyles(qi); }
   else renderResult();
 }
 
@@ -726,7 +745,7 @@ document.getElementById('swipeContainer').addEventListener('scroll', function() 
   window.scrollTimeout = setTimeout(() => {
     const cardWidth = container.clientWidth; const newPos = Math.round(container.scrollLeft / cardWidth);
     if (state.session.pos !== newPos && newPos >= 0 && newPos < state.session.order.length) {
-      state.session.pos = newPos; saveState(); renderNavGrid();
+      state.session.pos = newPos; saveStateSync(); renderNavGrid();
       document.querySelector('.nav-btn.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       startQuestionTimer();
     }
@@ -742,7 +761,7 @@ function renderResult(){
     else if (a === -1) bad++;
   });
   const total = state.session.order.length; const pct = total ? Math.round(good / total * 100) : 0; const grade = pct >= 90 ? '5' : pct >= 75 ? '4' : pct >= 60 ? '3' : '2';
-  const finishedSession = state.session; state.session = null; saveState(); applyTitles(null);
+  const finishedSession = state.session; state.session = null; saveStateSync(); applyTitles(null);
   
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
@@ -775,11 +794,21 @@ function renderResult(){
   updateStats(); renderNavGrid();
 }
 
-async function startSession(customOrder = null){
+async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length) { uiAlert({ title: 'Нет вопросов', text: 'Сначала выберите тест.', icon: 'info' }); return; }
+  
   stopTimer(); stopQuestionTimer();
   document.getElementById('progressContainer').classList.remove('hidden');
   document.getElementById('navContainer').classList.remove('hidden');
+
+  // Если это восстановление сессии
+  if (restore && state.session) {
+    document.getElementById('timerText').textContent = fmtTime(timeRemaining);
+    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining <= 60);
+    if (timeRemaining > 0) startTimer();
+    renderAllQuestions(); updateStats();
+    return;
+  }
 
   let order = customOrder;
   if (!order) {
@@ -796,7 +825,7 @@ async function startSession(customOrder = null){
   timeRemaining = state.settings.testTimerMinutes * 60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
-  await saveState();
+  saveStateSync();
   startTimer(); renderAllQuestions(); updateStats();
 }
 
@@ -807,6 +836,8 @@ function startTimer(){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining <= 60);
     if (timeRemaining <= 0) { stopTimer(); renderResult(); }
+    // Сохраняем таймер каждую секунду
+    if (timeRemaining % 5 === 0) saveStateSync();
   }, 1000);
 }
 function stopTimer(){ clearInterval(timerInterval); }
@@ -872,19 +903,23 @@ selSubject.onchange = () => {
       if (state.session) { const ok = await uiConfirm({ title: 'Открыть другой тест?', text: 'Текущий прогресс будет сохранён.', icon: 'warn', okText: 'Открыть', cancelText: 'Отмена' }); if (!ok) return; }
       CURRENT_TEST_ID = t.id || (t.title || 'test'); CURRENT_TEST_TITLE = t.title || 'Тест'; applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(t.raw); TOTAL = QUESTIONS.length;
-      await loadStateForCurrentTest(); updateStats();
+      
+      // Сначала сбрасываем текущее состояние, потом загружаем новое
+      state = { answers: {}, favorites: {}, settings: { answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA, testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0, questionTimerSec: state.settings.questionTimerSec, frozenOrder: null }, session: null };
+      
+      await loadStateAsync(); // Загружаем сохраненный прогресс
+      
+      updateStats();
       document.getElementById('sideMaxQ').textContent = TOTAL; document.getElementById('sideQCount').value = ''; document.getElementById('sideQCount').max = TOTAL;
-      await startSession(); closeSidebar();
+      
+      // Если есть сессия, восстанавливаем её. Если нет — стартуем новую
+      await startSession(null, !!state.session); 
+      closeSidebar();
     };
     list.appendChild(row);
   });
   testListContainer.appendChild(details);
 };
-
-async function loadStateForCurrentTest(){
-  state = { answers: {}, favorites: {}, settings: { answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA, testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0, questionTimerSec: state.settings.questionTimerSec, frozenOrder: null }, session: null };
-  await loadState(); applyTitles(CURRENT_TEST_TITLE);
-}
 
 async function loadAndRenderHierarchy(){
   navLoading.style.display = 'flex'; navError.style.display = 'none'; navRetryBtn.style.display = 'none'; navSelectors.style.display = 'none'; navEmpty.style.display = 'none';
@@ -904,7 +939,7 @@ navRetryBtn.onclick = () => loadAndRenderHierarchy();
    ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
 function openSidebar() { overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); if (tg?.BackButton) tg.BackButton.show(); }
-function closeSidebar() { overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); }
+function closeSidebar() { overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) saveStateSync(); }
 
 document.getElementById('openSettingsBtn').onclick = openSidebar;
 document.getElementById('closeSettingsBtn').onclick = closeSidebar;
@@ -925,24 +960,24 @@ function updateSidebarUI() {
   else { const match = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (match) { match.classList.remove('btn-dark'); match.classList.add('btn-active-toggle'); } }
 }
 
-chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveState(); renderNavGrid(); };
-chkShuffleQ.onchange = (e) => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveState(); updateSidebarUI(); };
-chkShuffleA.onchange = (e) => { state.settings.shuffleA = e.target.checked; saveState(); updateSidebarUI(); };
-testTimerInput.onchange = (e) => { state.settings.testTimerMinutes = Number(e.target.value) || 15; saveState(); };
-questionTimerInput.onchange = (e) => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value) || 0); saveState(); };
-sideQCount.onchange = (e) => { let val = Number(e.target.value); if (!val || val < 1) val = TOTAL; if (val > TOTAL) val = TOTAL; state.settings.questionLimit = val; e.target.value = val === TOTAL ? '' : val; saveState(); updateSidebarUI(); };
-document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; if (val === 'all') state.settings.questionLimit = TOTAL; else state.settings.questionLimit = Math.min(Number(val), TOTAL); saveState(); updateSidebarUI(); }; });
+chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveStateSync(); renderNavGrid(); };
+chkShuffleQ.onchange = (e) => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); };
+chkShuffleA.onchange = (e) => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); };
+testTimerInput.onchange = (e) => { state.settings.testTimerMinutes = Number(e.target.value) || 15; saveStateSync(); };
+questionTimerInput.onchange = (e) => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value) || 0); saveStateSync(); };
+sideQCount.onchange = (e) => { let val = Number(e.target.value); if (!val || val < 1) val = TOTAL; if (val > TOTAL) val = TOTAL; state.settings.questionLimit = val; e.target.value = val === TOTAL ? '' : val; saveStateSync(); updateSidebarUI(); };
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; if (val === 'all') state.settings.questionLimit = TOTAL; else state.settings.questionLimit = Math.min(Number(val), TOTAL); saveStateSync(); updateSidebarUI(); }; });
 
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes * 60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
 document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes * 60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); };
 document.getElementById('btnRestart').onclick = async () => { const ok = await uiConfirm({ title: 'Начать заново?', text: 'Текущий прогресс будет сброшен.', icon: 'warn', okText: 'Начать', cancelText: 'Отмена' }); if (ok) { await startSession(); closeSidebar(); } };
-document.getElementById('btnToggleShuffleQ').onclick = async () => { state.settings.shuffleQ = !state.settings.shuffleQ; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveState(); updateSidebarUI(); await startSession(); };
-document.getElementById('btnToggleShuffleA').onclick = async () => { state.settings.shuffleA = !state.settings.shuffleA; saveState(); updateSidebarUI(); await startSession(); };
-document.getElementById('btnReshuffle').onclick = async () => { state.settings.frozenOrder = null; saveState(); await startSession(); closeSidebar(); };
+document.getElementById('btnToggleShuffleQ').onclick = async () => { state.settings.shuffleQ = !state.settings.shuffleQ; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); await startSession(); };
+document.getElementById('btnToggleShuffleA').onclick = async () => { state.settings.shuffleA = !state.settings.shuffleA; saveStateSync(); updateSidebarUI(); await startSession(); };
+document.getElementById('btnReshuffle').onclick = async () => { state.settings.frozenOrder = null; saveStateSync(); await startSession(); closeSidebar(); };
 document.getElementById('btnOnlyFav').onclick = async () => { const favs = Object.keys(state.favorites).map(Number); if (!favs.length) { await uiAlert({ title: 'Избранных нет', text: 'Добавьте вопросы в избранное.', icon: 'info' }); return; } await startSession(favs); closeSidebar(); };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session) { await uiAlert({ title: 'Нет теста', text: 'Сначала откройте тест.', icon: 'info' }); return; } const ok = await uiConfirm({ title: 'Завершить досрочно?', text: 'Неотвеченные вопросы будут засчитаны как неверные.', icon: 'danger', okText: 'Завершить', cancelText: 'Отмена', danger: true }); if (ok) { closeSidebar(); renderResult(); } };
-document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title: 'Очистить избранное?', text: 'Все вопросы будут удалены из избранного.', icon: 'warn', okText: 'Очистить', cancelText: 'Отмена' }); if (ok) { state.favorites = {}; saveState(); updateStats(); closeSidebar(); } };
+document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title: 'Очистить избранное?', text: 'Все вопросы будут удалены из избранного.', icon: 'warn', okText: 'Очистить', cancelText: 'Отмена' }); if (ok) { state.favorites = {}; saveStateSync(); updateStats(); closeSidebar(); } };
 
 (async function init() {
   updateStats();
