@@ -87,15 +87,11 @@
   .opt.wrong{background:rgba(231,76,60,0.15);border-color:var(--bad);color:var(--bad)}
   .opt.selected{border-color:var(--accent);background:rgba(74,158,255,0.1)}
 
-  .opt-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0; margin-top: 2px;}
+  .opt-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0; margin-top: 2px;}
   .opt.correct .opt-radio{border-color:var(--good);background:var(--good)}
   .opt.wrong .opt-radio{border-color:var(--bad);background:var(--bad)}
-  .opt-radio::after{content:'';width:6px;height:6px;background:var(--panel);border-radius:50%;display:none}
+  .opt-radio::after{content:'';width:8px;height:8px;background:var(--panel);border-radius:2px;display:none}
   .opt.correct .opt-radio::after, .opt.wrong .opt-radio::after{display:block}
-  
-  /* Стили для чекбоксов (когда два правильных ответа) */
-  .opt-radio.square { border-radius: 4px; }
-  .opt-radio.square::after { border-radius: 2px; width: 8px; height: 8px; }
 
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .btn{background:var(--btn-bg);color:var(--btn-text);border:none;padding:12px 16px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:0.2s;flex:1;min-width:100px}
@@ -445,6 +441,7 @@ function saveStateSync() {
         order: state.session.order,
         pos: state.session.pos,
         answers: state.session.answers,
+        checked: state.session.checked || {},
         mode: state.session.mode,
         qShuffledOpts: state.session.qShuffledOpts || {},
         timeRemaining: timeRemaining
@@ -477,6 +474,7 @@ async function loadStateAsync() {
       
       if (s.session && s.session.order && s.session.order.length > 0) {
         state.session = s.session;
+        state.session.checked = s.session.checked || {};
         timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
       } else {
         state.session = null;
@@ -519,7 +517,10 @@ function syncAnswersFromSession(){
     const a = state.session.answers[qi];
     if (a === undefined || a === null || a === -1) continue;
     const q = QUESTIONS[qi];
-    state.answers[qi] = { selected: a, correct: isCorrectAnswer(q, a) };
+    // Считаем ответом, если он проверен
+    if (state.session.checked && state.session.checked[qi]) {
+      state.answers[qi] = { selected: a, correct: isCorrectAnswer(q, a) };
+    }
   }
 }
 
@@ -545,12 +546,15 @@ function renderNavGrid(){
     if (i === state.session.pos) btn.classList.add('active');
     btn.textContent = qIndex + 1;
     const ans = state.session.answers[qIndex];
-    if (ans !== undefined && ans !== null){
-      if (state.settings.answerNow) {
-        if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good');
-        else btn.classList.add('bad');
-      } else btn.classList.add('white-passed');
+    const checked = state.session.checked && state.session.checked[qIndex];
+    
+    if (checked && ans !== undefined && ans !== null){
+      if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good');
+      else btn.classList.add('bad');
+    } else if (ans !== undefined && ans !== null && !checked) {
+      btn.classList.add('white-passed');
     }
+    
     btn.onclick = () => {
       state.session.pos = i;
       saveStateSync();
@@ -576,16 +580,16 @@ function renderAllQuestions(){
   area.innerHTML = '';
   if (!state.session || state.session.pos >= state.session.order.length){ renderResult(); return; }
 
-  const showAnswerNow = state.settings.answerNow;
-  const hasQuestionTimer = state.settings.questionTimerSec > 0;
+  if (!state.session.checked) state.session.checked = {};
 
   state.session.order.forEach((qIndex, idx) => {
     const q = QUESTIONS[qIndex];
-    const answered = state.session.answers[qIndex] !== undefined && state.session.answers[qIndex] !== null;
+    const checked = !!state.session.checked[qIndex];
     const selectedArr = normalizeSelected(state.session.answers[qIndex]);
     const isLast = idx === state.session.order.length - 1;
     const isActive = idx === state.session.pos;
     const multi = isMulti(q);
+    const hasQuestionTimer = state.settings.questionTimerSec > 0;
 
     let opts = q.opts.map((text, i) => ({ text, originalIdx: i }));
     if (state.settings.shuffleA) {
@@ -614,24 +618,24 @@ function renderAllQuestions(){
         ${opts.map((opt) => {
           let cls = 'opt';
           const isSel = selectedArr.includes(opt.originalIdx);
-          const isCorrect = q.correctSet.includes(opt.originalIdx);
           
-          if (answered && showAnswerNow) {
+          if (checked) {
             cls += ' disabled';
+            const isCorrect = q.correctSet.includes(opt.originalIdx);
             if (isCorrect) cls += ' correct';
-            else if (isSel) cls += ' wrong';
+            else cls += ' wrong';
           } else if (isSel) {
             cls += ' selected';
           }
 
-          return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi ? '1' : '0'}" ${answered && showAnswerNow ? 'disabled' : ''}>
-            <div class="opt-radio ${multi ? 'square' : ''}"></div>
+          return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi ? '1' : '0'}" ${checked ? 'disabled' : ''}>
+            <div class="opt-radio"></div>
             <span>${escapeHtml(opt.text)}</span>
           </button>`;
         }).join('')}
       </div>
       <div class="actions">
-        ${!answered && showAnswerNow ? `<button class="btn btn-dark show-ans" data-q="${qIndex}">Показать ответ</button>` : ''}
+        ${!checked && multi ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
         <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
       </div>`;
     area.appendChild(card);
@@ -672,61 +676,86 @@ function attachEvents() {
       const origIdx = Number(btn.dataset.orig);
       const multi = btn.dataset.multi === '1';
       const q = QUESTIONS[qi];
+      const checked = !!(state.session.checked && state.session.checked[qi]);
       
-      if (state.session.answers[qi] !== undefined && state.settings.answerNow) return;
+      if (checked) return;
       
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
       
       let current = normalizeSelected(state.session.answers[qi]);
 
-      if (multi && !state.settings.answerNow) {
+      if (multi) {
         if (current.includes(origIdx)) {
           current = current.filter(i => i !== origIdx);
         } else {
-          current = current.concat([origIdx]).sort((a,b) => a-b);
-          if (current.length > q.correctSet.length) {
-            current = current.slice(0, q.correctSet.length);
+          if (current.length >= q.correctSet.length) {
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+            return;
           }
+          current = current.concat([origIdx]).sort((a,b) => a-b);
         }
-        state.session.answers[qi] = current;
-        state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
-        
+        state.session.answers[qi] = current.length ? current : undefined;
+        saveStateSync();
         area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
           b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
         });
-      } else {
-        state.session.answers[qi] = [origIdx];
-        state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
-        
-        if (state.settings.answerNow) { 
-          stopQuestionTimer(); 
-          applyAnswerStyles(qi); 
-        } else { 
-          area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => b.classList.remove('selected')); 
-          btn.classList.add('selected'); 
-        }
+        updateStats();
+        return;
       }
+
+      // Одиночный выбор — сразу проверяем
+      state.session.answers[qi] = [origIdx];
+      if (!state.session.checked) state.session.checked = {};
+      state.session.checked[qi] = true;
+      state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
       
       saveStateSync();
+      stopQuestionTimer(); 
+      applyAnswerStyles(qi); 
       updateStats();
     };
   });
 
-  area.querySelectorAll('.show-ans').forEach(btn => {
-    btn.onclick = () => { 
-      const qi = Number(btn.dataset.q); 
-      state.session.answers[qi] = -1; 
-      state.answers[qi] = { selected: [], correct: false }; 
-      saveStateSync(); 
-      stopQuestionTimer(); 
-      applyAnswerStyles(qi); 
-      updateStats(); 
+  area.querySelectorAll('.check-multi').forEach(btn => {
+    btn.onclick = () => {
+      const qi = Number(btn.dataset.q);
+      const q = QUESTIONS[qi];
+      const current = normalizeSelected(state.session.answers[qi]);
+      
+      if (!current.length) {
+        uiAlert({ title: 'Ничего не выбрано', text: 'Выберите варианты ответа.', icon: 'info' });
+        return;
+      }
+      
+      if (!state.session.checked) state.session.checked = {};
+      state.session.checked[qi] = true;
+      state.session.answers[qi] = current;
+      state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
+      saveStateSync();
+      
+      stopQuestionTimer();
+      applyAnswerStyles(qi);
+      updateStats();
+      btn.remove();
     };
   });
 
   area.querySelectorAll('.next-btn').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       const idx = Number(btn.dataset.idx); 
+      const qi = state.session.order[idx];
+      const checked = !!(state.session.checked && state.session.checked[qi]);
+      const current = normalizeSelected(state.session.answers[qi]);
+
+      // Если это мультивыбор и пользователь выбрал варианты, но не нажал "Проверить"
+      if (isMulti(QUESTIONS[qi]) && !checked && current.length > 0) {
+        const ok = await uiConfirm({ title: 'Проверить ответ?', text: 'Вы выбрали варианты, но не проверили их. Проверить сейчас?', icon: 'question', okText: 'Проверить', cancelText: 'Пропустить' });
+        if (ok) {
+           document.querySelector(`.check-multi[data-q="${qi}"]`)?.click();
+           return; // Ждём, пока пользователь прочитает результат
+        }
+      }
+
       if (idx < state.session.order.length - 1) { 
         state.session.pos = idx + 1; 
         saveStateSync(); 
@@ -743,23 +772,27 @@ function applyAnswerStyles(qIndex) {
   if (!card) return;
   
   const q = QUESTIONS[qIndex];
-  const selectedArr = normalizeSelected(state.session.answers[qIndex]);
   const opts = card.querySelectorAll('.opt');
   
   opts.forEach(opt => {
-    const origIdx = Number(opt.dataset.orig);
-    const isSel = selectedArr.includes(origIdx);
-    const isCorrect = q.correctSet.includes(origIdx);
-    
     opt.classList.add('disabled');
     opt.disabled = true;
     
-    if (isCorrect) opt.classList.add('correct');
-    else if (isSel) opt.classList.add('wrong');
+    const origIdx = Number(opt.dataset.orig);
+    const isCorrect = q.correctSet.includes(origIdx);
+    
+    // Красим ВСЕ правильные в зеленый, ВСЕ остальные в красный
+    if (isCorrect) {
+      opt.classList.remove('selected', 'wrong');
+      opt.classList.add('correct');
+    } else {
+      opt.classList.remove('selected', 'correct');
+      opt.classList.add('wrong');
+    }
   });
 
-  const showAnsBtn = card.querySelector('.show-ans');
-  if (showAnsBtn) showAnsBtn.remove();
+  const checkBtn = card.querySelector('.check-multi');
+  if (checkBtn) checkBtn.remove();
 }
 
 function startQuestionTimer(){
@@ -776,15 +809,24 @@ function updateQuestionTimerUI(){ const el = document.getElementById('questionTi
 function autoFailCurrentQuestion(){
   if (!state.session) return;
   const qi = state.session.order[state.session.pos];
-  if (state.session.answers[qi] !== undefined && state.session.answers[qi] !== null) return;
-  state.session.answers[qi] = -1; state.answers[qi] = { selected: [], correct: false };
+  if (state.session.checked && state.session.checked[qi]) return;
+  
+  if (!state.session.checked) state.session.checked = {};
+  state.session.checked[qi] = true;
+  
+  // Берем то, что успел выбрать пользователь. Если ничего — пустой массив
+  const current = normalizeSelected(state.session.answers[qi]);
+  state.session.answers[qi] = current;
+  state.answers[qi] = { selected: current, correct: isCorrectAnswer(QUESTIONS[qi], current) };
+  
   saveStateSync(); updateStats();
+  applyAnswerStyles(qi);
+  
   const next = state.session.pos + 1;
   if (next < state.session.order.length) { 
     state.session.pos = next; 
     saveStateSync(); 
     renderNavGrid(); 
-    applyAnswerStyles(qi); 
     scrollToCard(next); 
   }
   else renderResult();
@@ -821,7 +863,8 @@ function renderResult(){
   let good = 0, bad = 0, skipped = 0;
   state.session.order.forEach(qi => {
     const a = state.session.answers[qi];
-    if (a === undefined || a === null || a === -1 || (Array.isArray(a) && a.length === 0)) skipped++;
+    const checked = state.session.checked && state.session.checked[qi];
+    if (!checked || a === undefined || a === null || a === -1 || (Array.isArray(a) && a.length === 0)) skipped++;
     else if (isCorrectAnswer(QUESTIONS[qi], a)) good++;
     else bad++;
   });
@@ -863,7 +906,8 @@ function renderResult(){
     errBtn.onclick = () => {
       const errs = finishedSession.order.filter(qi => {
         const a = finishedSession.answers[qi];
-        return a !== undefined && a !== null && a !== -1 && !isCorrectAnswer(QUESTIONS[qi], a);
+        const checked = finishedSession.checked && finishedSession.checked[qi];
+        return checked && a !== undefined && a !== null && a !== -1 && !isCorrectAnswer(QUESTIONS[qi], a);
       });
       if (errs.length) startSession(errs);
     };
@@ -874,7 +918,8 @@ function renderResult(){
     skipBtn.onclick = () => {
       const sk = finishedSession.order.filter(qi => {
         const a = finishedSession.answers[qi];
-        return a === undefined || a === null || a === -1 || (Array.isArray(a) && a.length === 0);
+        const checked = finishedSession.checked && finishedSession.checked[qi];
+        return !checked || a === undefined || a === null || a === -1 || (Array.isArray(a) && a.length === 0);
       });
       if (sk.length) startSession(sk);
     };
@@ -913,7 +958,7 @@ async function startSession(customOrder = null, restore = false){
   if (!order.length) { uiAlert({ title: 'Нет вопросов', text: 'Нет вопросов для запуска.', icon: 'info' }); return; }
 
   state.answers = {};
-  state.session = { order, pos: 0, answers: {}, mode: state.settings.answerNow ? 'normal' : 'exam', qShuffledOpts: {} };
+  state.session = { order, pos: 0, answers: {}, checked: {}, mode: state.settings.answerNow ? 'normal' : 'exam', qShuffledOpts: {} };
   timeRemaining = state.settings.testTimerMinutes * 60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
