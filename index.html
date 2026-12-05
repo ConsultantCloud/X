@@ -87,13 +87,18 @@
   .opt.wrong{background:rgba(231,76,60,0.15);border-color:var(--bad);color:var(--bad)}
   .opt.selected{border-color:var(--accent);background:rgba(74,158,255,0.1)}
 
-  .opt-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0; margin-top: 2px; transition: 0.15s;}
-  .opt.selected .opt-radio{border-color:var(--accent);background:var(--accent);}
-  .opt.correct .opt-radio{border-color:var(--good);background:var(--good)}
-  .opt.wrong .opt-radio{border-color:var(--bad);background:var(--bad)}
-  .opt-radio::after{content:'';width:8px;height:8px;background:var(--panel);border-radius:2px;display:none}
-  .opt.selected .opt-radio::after, .opt.correct .opt-radio::after, .opt.wrong .opt-radio::after{display:block}
-  .opt.selected .opt-radio::after { background: var(--white); }
+  /* Галочка-чекбокс */
+  .opt-radio{
+    width: 20px; height: 20px; border-radius: 4px;
+    border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px; transition: 0.15s;
+    color: transparent;
+  }
+  .opt-radio svg { width: 14px; height: 14px; display: block; }
+  .opt.selected .opt-radio { border-color: var(--accent); background: var(--accent); color: var(--white); }
+  .opt.correct  .opt-radio { border-color: var(--good); background: var(--good); color: var(--white); }
+  .opt.wrong    .opt-radio { border-color: var(--bad);  background: var(--bad);  color: var(--white); }
 
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .btn{background:var(--btn-bg);color:var(--btn-text);border:none;padding:12px 16px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:0.2s;flex:1;min-width:100px}
@@ -511,6 +516,7 @@ const ICON_STAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_STAR_FILLED = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 const ICON_ARROW_RIGHT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
 
 function syncAnswersFromSession(){
   state.answers = {};
@@ -630,13 +636,13 @@ function renderAllQuestions(){
           }
 
           return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi ? '1' : '0'}" ${checked ? 'disabled' : ''}>
-            <div class="opt-radio"></div>
+            <div class="opt-radio">${ICON_CHECK}</div>
             <span>${escapeHtml(opt.text)}</span>
           </button>`;
         }).join('')}
       </div>
       <div class="actions">
-        ${!checked && multi ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
+        ${!checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
         <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
       </div>`;
     area.appendChild(card);
@@ -673,26 +679,39 @@ function attachEvents() {
 
   area.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
-      const qi = Number(btn.dataset.q); 
+      const qi = Number(btn.dataset.q);
       const origIdx = Number(btn.dataset.orig);
       const multi = btn.dataset.multi === '1';
       const q = QUESTIONS[qi];
       const checked = !!(state.session.checked && state.session.checked[qi]);
-      
       if (checked) return;
-      
+
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      
+
       let current = normalizeSelected(state.session.answers[qi]);
 
-      if (multi) {
-        const isCorrectClick = q.correctSet.includes(origIdx);
-        
-        if (isCorrectClick) {
-          // Нажал на правильный — добавляем/убираем
-          if (current.includes(origIdx)) {
-            current = current.filter(i => i !== origIdx);
-          } else {
+      if (state.settings.answerNow) {
+        // === Режим "ответ сразу" ===
+        if (multi) {
+          const isCorrectClick = q.correctSet.includes(origIdx);
+
+          if (!isCorrectClick) {
+            // сразу ошибка
+            current = current.concat([origIdx]).sort((a,b) => a-b);
+            state.session.answers[qi] = current;
+            if (!state.session.checked) state.session.checked = {};
+            state.session.checked[qi] = true;
+            state.answers[qi] = { selected: current, correct: false };
+            saveStateSync();
+            stopQuestionTimer();
+            applyAnswerStyles(qi);
+            updateStats();
+            return;
+          }
+
+          // правильный — toggle
+          if (current.includes(origIdx)) current = current.filter(i => i !== origIdx);
+          else {
             if (current.length >= q.correctSet.length) return;
             current = current.concat([origIdx]).sort((a,b) => a-b);
           }
@@ -702,32 +721,47 @@ function attachEvents() {
             b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
           });
           updateStats();
-        } else {
-          // Нажал на неправильный — сразу ошибка
-          current = current.concat([origIdx]);
-          state.session.answers[qi] = current;
-          
-          if (!state.session.checked) state.session.checked = {};
-          state.session.checked[qi] = true;
-          state.answers[qi] = { selected: current, correct: false };
-          
-          saveStateSync();
-          stopQuestionTimer();
-          applyAnswerStyles(qi);
-          updateStats();
+
+          // если выбрано ровно столько, сколько правильных — авто-проверка
+          if (current.length === q.correctSet.length) {
+            if (!state.session.checked) state.session.checked = {};
+            state.session.checked[qi] = true;
+            state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
+            saveStateSync();
+            stopQuestionTimer();
+            applyAnswerStyles(qi);
+            updateStats();
+          }
+          return;
         }
+
+        // single — сразу проверяем
+        state.session.answers[qi] = [origIdx];
+        if (!state.session.checked) state.session.checked = {};
+        state.session.checked[qi] = true;
+        state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
+        saveStateSync();
+        stopQuestionTimer();
+        applyAnswerStyles(qi);
+        updateStats();
         return;
       }
 
-      // Одиночный выбор — сразу проверяем
-      state.session.answers[qi] = [origIdx];
-      if (!state.session.checked) state.session.checked = {};
-      state.session.checked[qi] = true;
-      state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
-      
+      // === Режим "экзамен" (answerNow = false) ===
+      if (multi) {
+        // toggle, без ограничения сверху
+        if (current.includes(origIdx)) current = current.filter(i => i !== origIdx);
+        else current = current.concat([origIdx]).sort((a,b) => a-b);
+      } else {
+        // single — только один, без авто-проверки
+        current = [origIdx];
+      }
+
+      state.session.answers[qi] = current.length ? current : undefined;
       saveStateSync();
-      stopQuestionTimer(); 
-      applyAnswerStyles(qi); 
+      area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
+        b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
+      });
       updateStats();
     };
   });
@@ -737,18 +771,15 @@ function attachEvents() {
       const qi = Number(btn.dataset.q);
       const q = QUESTIONS[qi];
       const current = normalizeSelected(state.session.answers[qi]);
-      
       if (!current.length) {
         uiAlert({ title: 'Ничего не выбрано', text: 'Выберите варианты ответа.', icon: 'info' });
         return;
       }
-      
       if (!state.session.checked) state.session.checked = {};
       state.session.checked[qi] = true;
       state.session.answers[qi] = current;
       state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
       saveStateSync();
-      
       stopQuestionTimer();
       applyAnswerStyles(qi);
       updateStats();
@@ -758,24 +789,25 @@ function attachEvents() {
 
   area.querySelectorAll('.next-btn').forEach(btn => {
     btn.onclick = async () => {
-      const idx = Number(btn.dataset.idx); 
+      const idx = Number(btn.dataset.idx);
       const qi = state.session.order[idx];
       const checked = !!(state.session.checked && state.session.checked[qi]);
       const current = normalizeSelected(state.session.answers[qi]);
 
-      if (isMulti(QUESTIONS[qi]) && !checked && current.length > 0) {
+      // Если режим экзамена и есть выбор, но не проверено — предложить проверить
+      if (!state.settings.answerNow && !checked && current.length > 0) {
         const ok = await uiConfirm({ title: 'Проверить ответ?', text: 'Вы выбрали варианты, но не проверили их. Проверить сейчас?', icon: 'question', okText: 'Проверить', cancelText: 'Пропустить' });
         if (ok) {
-           document.querySelector(`.check-multi[data-q="${qi}"]`)?.click();
-           return;
+          document.querySelector(`.check-multi[data-q="${qi}"]`)?.click();
+          return;
         }
       }
 
-      if (idx < state.session.order.length - 1) { 
-        state.session.pos = idx + 1; 
-        saveStateSync(); 
-        renderNavGrid(); 
-        scrollToCard(idx + 1); 
+      if (idx < state.session.order.length - 1) {
+        state.session.pos = idx + 1;
+        saveStateSync();
+        renderNavGrid();
+        scrollToCard(idx + 1);
       }
       else renderResult();
     };
