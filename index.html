@@ -87,7 +87,6 @@
   .opt.wrong{background:rgba(231,76,60,0.15);border-color:var(--bad);color:var(--bad)}
   .opt.selected{border-color:var(--accent);background:rgba(74,158,255,0.1)}
 
-  /* Галочка-чекбокс */
   .opt-radio{
     width: 20px; height: 20px; border-radius: 4px;
     border: 2px solid var(--muted);
@@ -433,8 +432,11 @@ function applyTitles(testTitle){
 /* ============================================================
    СОХРАНЕНИЕ
    ============================================================ */
+const LAST_TEST_KEY = 'x7f9_state_restore';
+const SESSION_PREFIX = 'x7f9_session_';
+
 function getSaveKey() {
-  return CURRENT_TEST_ID ? ('immuno_v5_' + CURRENT_TEST_ID) : 'immuno_v5_default';
+  return CURRENT_TEST_ID ? (SESSION_PREFIX + CURRENT_TEST_ID) : (SESSION_PREFIX + 'default');
 }
 
 function saveStateSync() {
@@ -455,7 +457,14 @@ function saveStateSync() {
       } : null
     };
     localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
-    
+
+    if (CURRENT_TEST_ID) {
+      localStorage.setItem(LAST_TEST_KEY, JSON.stringify({
+        testId: CURRENT_TEST_ID,
+        title: CURRENT_TEST_TITLE
+      }));
+    }
+
     if (tg && tg.CloudStorage) {
       tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(toSave), () => {});
     }
@@ -654,7 +663,9 @@ function renderAllQuestions(){
     const container = document.getElementById('swipeContainer');
     const cards = container.querySelectorAll('.card');
     if (cards[state.session.pos]) {
-      container.scrollLeft = cards[state.session.pos].offsetLeft; 
+      isProgrammaticScroll = true;
+      container.scrollLeft = cards[state.session.pos].offsetLeft;
+      setTimeout(() => { isProgrammaticScroll = false; }, 400);
     }
     startQuestionTimer(); 
   }, 50);
@@ -691,12 +702,10 @@ function attachEvents() {
       let current = normalizeSelected(state.session.answers[qi]);
 
       if (state.settings.answerNow) {
-        // === Режим "ответ сразу" ===
         if (multi) {
           const isCorrectClick = q.correctSet.includes(origIdx);
 
           if (!isCorrectClick) {
-            // сразу ошибка
             current = current.concat([origIdx]).sort((a,b) => a-b);
             state.session.answers[qi] = current;
             if (!state.session.checked) state.session.checked = {};
@@ -709,7 +718,6 @@ function attachEvents() {
             return;
           }
 
-          // правильный — toggle
           if (current.includes(origIdx)) current = current.filter(i => i !== origIdx);
           else {
             if (current.length >= q.correctSet.length) return;
@@ -722,7 +730,6 @@ function attachEvents() {
           });
           updateStats();
 
-          // если выбрано ровно столько, сколько правильных — авто-проверка
           if (current.length === q.correctSet.length) {
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
@@ -735,7 +742,6 @@ function attachEvents() {
           return;
         }
 
-        // single — сразу проверяем
         state.session.answers[qi] = [origIdx];
         if (!state.session.checked) state.session.checked = {};
         state.session.checked[qi] = true;
@@ -747,13 +753,10 @@ function attachEvents() {
         return;
       }
 
-      // === Режим "экзамен" (answerNow = false) ===
       if (multi) {
-        // toggle, без ограничения сверху
         if (current.includes(origIdx)) current = current.filter(i => i !== origIdx);
         else current = current.concat([origIdx]).sort((a,b) => a-b);
       } else {
-        // single — только один, без авто-проверки
         current = [origIdx];
       }
 
@@ -794,7 +797,6 @@ function attachEvents() {
       const checked = !!(state.session.checked && state.session.checked[qi]);
       const current = normalizeSelected(state.session.answers[qi]);
 
-      // Если режим экзамена и есть выбор, но не проверено — предложить проверить
       if (!state.settings.answerNow && !checked && current.length > 0) {
         const ok = await uiConfirm({ title: 'Проверить ответ?', text: 'Вы выбрали варианты, но не проверили их. Проверить сейчас?', icon: 'question', okText: 'Проверить', cancelText: 'Пропустить' });
         if (ok) {
@@ -1114,6 +1116,68 @@ async function loadAndRenderHierarchy(){
 navRetryBtn.onclick = () => loadAndRenderHierarchy();
 
 /* ============================================================
+   ВОССТАНОВЛЕНИЕ ПОСЛЕДНЕЙ СЕССИИ
+   ============================================================ */
+async function restoreLastSession() {
+  try {
+    const lastRaw = localStorage.getItem(LAST_TEST_KEY);
+    if (!lastRaw) return false;
+    const last = JSON.parse(lastRaw);
+    if (!last || !last.testId) return false;
+
+    if (!DB) DB = await loadDatabase();
+
+    let foundTest = null;
+    for (const u of DB.universities || []) {
+      for (const f of u.faculties || []) {
+        for (const c of f.courses || []) {
+          for (const s of c.subjects || []) {
+            for (const t of s.tests || []) {
+              const tid = t.id || t.title;
+              if (tid === last.testId) { foundTest = t; break; }
+            }
+            if (foundTest) break;
+          }
+          if (foundTest) break;
+        }
+        if (foundTest) break;
+      }
+      if (foundTest) break;
+    }
+
+    if (!foundTest) return false;
+
+    CURRENT_TEST_ID = last.testId;
+    CURRENT_TEST_TITLE = foundTest.title || 'Тест';
+    applyTitles(CURRENT_TEST_TITLE);
+    QUESTIONS = parse(foundTest.raw);
+    TOTAL = QUESTIONS.length;
+
+    const raw = localStorage.getItem(getSaveKey());
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    state.answers = s.answers || {};
+    state.favorites = s.favorites || {};
+    if (s.settings) state.settings = { ...state.settings, ...s.settings };
+    if (!s.session || !s.session.order || !s.session.order.length) return false;
+
+    state.session = s.session;
+    state.session.checked = s.session.checked || {};
+    timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
+
+    syncAnswersFromSession();
+    updateStats();
+    document.getElementById('sideMaxQ').textContent = TOTAL;
+
+    await startSession(null, true);
+    return true;
+  } catch (e) {
+    console.warn('Restore failed:', e);
+    return false;
+  }
+}
+
+/* ============================================================
    UI EVENTS
    ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
@@ -1187,6 +1251,7 @@ document.getElementById('btnClearFav').onclick = async () => { const ok = await 
 (async function init() {
   updateStats();
   await loadAndRenderHierarchy();
+  await restoreLastSession();
 })();
 </script>
 </body>
