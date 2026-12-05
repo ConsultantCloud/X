@@ -87,11 +87,13 @@
   .opt.wrong{background:rgba(231,76,60,0.15);border-color:var(--bad);color:var(--bad)}
   .opt.selected{border-color:var(--accent);background:rgba(74,158,255,0.1)}
 
-  .opt-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0; margin-top: 2px;}
+  .opt-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0; margin-top: 2px; transition: 0.15s;}
+  .opt.selected .opt-radio{border-color:var(--accent);background:var(--accent);}
   .opt.correct .opt-radio{border-color:var(--good);background:var(--good)}
   .opt.wrong .opt-radio{border-color:var(--bad);background:var(--bad)}
   .opt-radio::after{content:'';width:8px;height:8px;background:var(--panel);border-radius:2px;display:none}
-  .opt.correct .opt-radio::after, .opt.wrong .opt-radio::after{display:block}
+  .opt.selected .opt-radio::after, .opt.correct .opt-radio::after, .opt.wrong .opt-radio::after{display:block}
+  .opt.selected .opt-radio::after { background: var(--white); }
 
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .btn{background:var(--btn-bg);color:var(--btn-text);border:none;padding:12px 16px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:0.2s;flex:1;min-width:100px}
@@ -517,7 +519,6 @@ function syncAnswersFromSession(){
     const a = state.session.answers[qi];
     if (a === undefined || a === null || a === -1) continue;
     const q = QUESTIONS[qi];
-    // Считаем ответом, если он проверен
     if (state.session.checked && state.session.checked[qi]) {
       state.answers[qi] = { selected: a, correct: isCorrectAnswer(q, a) };
     }
@@ -685,21 +686,36 @@ function attachEvents() {
       let current = normalizeSelected(state.session.answers[qi]);
 
       if (multi) {
-        if (current.includes(origIdx)) {
-          current = current.filter(i => i !== origIdx);
-        } else {
-          if (current.length >= q.correctSet.length) {
-            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
-            return;
+        const isCorrectClick = q.correctSet.includes(origIdx);
+        
+        if (isCorrectClick) {
+          // Нажал на правильный — добавляем/убираем
+          if (current.includes(origIdx)) {
+            current = current.filter(i => i !== origIdx);
+          } else {
+            if (current.length >= q.correctSet.length) return;
+            current = current.concat([origIdx]).sort((a,b) => a-b);
           }
-          current = current.concat([origIdx]).sort((a,b) => a-b);
+          state.session.answers[qi] = current.length ? current : undefined;
+          saveStateSync();
+          area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
+            b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
+          });
+          updateStats();
+        } else {
+          // Нажал на неправильный — сразу ошибка
+          current = current.concat([origIdx]);
+          state.session.answers[qi] = current;
+          
+          if (!state.session.checked) state.session.checked = {};
+          state.session.checked[qi] = true;
+          state.answers[qi] = { selected: current, correct: false };
+          
+          saveStateSync();
+          stopQuestionTimer();
+          applyAnswerStyles(qi);
+          updateStats();
         }
-        state.session.answers[qi] = current.length ? current : undefined;
-        saveStateSync();
-        area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
-          b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
-        });
-        updateStats();
         return;
       }
 
@@ -747,12 +763,11 @@ function attachEvents() {
       const checked = !!(state.session.checked && state.session.checked[qi]);
       const current = normalizeSelected(state.session.answers[qi]);
 
-      // Если это мультивыбор и пользователь выбрал варианты, но не нажал "Проверить"
       if (isMulti(QUESTIONS[qi]) && !checked && current.length > 0) {
         const ok = await uiConfirm({ title: 'Проверить ответ?', text: 'Вы выбрали варианты, но не проверили их. Проверить сейчас?', icon: 'question', okText: 'Проверить', cancelText: 'Пропустить' });
         if (ok) {
            document.querySelector(`.check-multi[data-q="${qi}"]`)?.click();
-           return; // Ждём, пока пользователь прочитает результат
+           return;
         }
       }
 
@@ -781,7 +796,6 @@ function applyAnswerStyles(qIndex) {
     const origIdx = Number(opt.dataset.orig);
     const isCorrect = q.correctSet.includes(origIdx);
     
-    // Красим ВСЕ правильные в зеленый, ВСЕ остальные в красный
     if (isCorrect) {
       opt.classList.remove('selected', 'wrong');
       opt.classList.add('correct');
@@ -814,7 +828,6 @@ function autoFailCurrentQuestion(){
   if (!state.session.checked) state.session.checked = {};
   state.session.checked[qi] = true;
   
-  // Берем то, что успел выбрать пользователь. Если ничего — пустой массив
   const current = normalizeSelected(state.session.answers[qi]);
   state.session.answers[qi] = current;
   state.answers[qi] = { selected: current, correct: isCorrectAnswer(QUESTIONS[qi], current) };
