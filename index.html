@@ -52,10 +52,18 @@
   .nav-btn.bad{background:rgba(231,76,60,0.2); border-color:var(--bad); color:var(--bad)}
   .nav-btn.white-passed{background:rgba(255,255,255,0.15); border-color:var(--text); color:var(--text)}
 
-  .swipe-container { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; border-radius: 12px; flex: 1; padding: 0; }
+  .swipe-container { display: flex; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; border-radius: 12px; flex: 1; padding: 0; contain: strict; }
   .swipe-container::-webkit-scrollbar { display: none; }
 
-  .card{ flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; background:var(--panel); border-radius:12px; padding:20px; border:1px solid var(--border); position:relative; box-sizing: border-box; width: 100%; overflow-wrap: break-word; word-wrap: break-word; height: 100%; overflow-y: auto; margin: 0; }
+  .card{
+    flex: 0 0 100%;
+    background:var(--panel); border-radius:12px; padding:20px; border:1px solid var(--border);
+    position:relative; box-sizing: border-box; width: 100%;
+    overflow-wrap: anywhere; height: 100%; overflow-y: auto; margin: 0;
+    contain: layout style paint;
+    content-visibility: auto;
+    contain-intrinsic-size: 100% 600px;
+  }
   .q-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px; gap: 10px;}
   .q-titles{display: flex; flex-direction: column; gap: 4px; flex:1; min-width:0;}
   .q-num{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:0.5px;text-transform:uppercase}
@@ -74,12 +82,12 @@
   .question-timer{display:none;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);padding:4px 10px;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text);width:max-content;margin-bottom:12px;font-weight:600;}
   .question-timer.warn{background:rgba(231,76,60,0.2);border-color:var(--bad);color:var(--bad)}
 
-  .q-text{font-size:16px;margin-bottom:16px;line-height:1.4;color:var(--text);font-weight:500; overflow-wrap: break-word;}
+  .q-text{font-size:16px;margin-bottom:16px;line-height:1.4;color:var(--text);font-weight:500; overflow-wrap: anywhere;}
 
   .opt{
     display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:var(--panel2);color:var(--text);
     border:1px solid var(--border);padding:12px 14px;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;transition:0.15s;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
   .opt:hover:not(.disabled){border-color:var(--muted)}
   .opt.disabled{cursor:default;opacity:0.9}
@@ -140,7 +148,7 @@
   .timer-controls{display:flex;gap:6px}
   .timer-controls .btn{flex:1;padding:8px;font-size:12px}
 
-  .result{text-align:center;padding:24px 16px; flex: 0 0 100%; scroll-snap-align: start; background:var(--panel); border-radius:12px; border:1px solid var(--border); height: max-content;}
+  .result{text-align:center;padding:24px 16px; flex: 0 0 100%; background:var(--panel); border-radius:12px; border:1px solid var(--border); height: max-content;}
   .result .grade{font-size:56px;font-weight:800;color:var(--text);margin:8px 0}
   .result .pct{font-size:18px;color:var(--muted);margin-bottom:20px}
   .result-stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:20px;font-size:14px}
@@ -156,7 +164,7 @@
   .modal-icon.warn{ background:rgba(241,196,15,0.15); color:var(--star); }
   .modal-icon svg{ width:24px; height:24px; }
   .modal-title{ font-size:17px; font-weight:700; color:var(--text); text-align:center; margin-bottom:8px; line-height:1.3; }
-  .modal-text{ font-size:14px; color:var(--muted); text-align:center; line-height:1.45; margin-bottom:20px; overflow-wrap:break-word; }
+  .modal-text{ font-size:14px; color:var(--muted); text-align:center; line-height:1.45; margin-bottom:20px; overflow-wrap:anywhere; }
   .modal-actions{ display:flex; gap:8px; }
   .modal-actions .btn{ flex:1; padding:11px 14px; font-size:14px; }
   .btn-danger{ background:var(--bad); color:var(--white); }
@@ -289,7 +297,6 @@
     <div class="setting-hint">Максимум: <span id="sideMaxQ"></span> (всего в базе).</div>
   </div>
 
-  <!-- [NEW] Диапазон вопросов -->
   <div class="setting-group">
     <div class="setting-title">Диапазон вопросов</div>
     <div style="display:flex; gap:8px; align-items:center;">
@@ -441,46 +448,51 @@ function applyTitles(testTitle){
 }
 
 /* ============================================================
-   СОХРАНЕНИЕ  [CHANGED] — разделено на лёгкое и полное
+   СОХРАНЕНИЕ (light + meta, throttle, cloud — редко)
    ============================================================ */
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
+const META_SUFFIX = '_meta';
 
 function getSaveKey() {
   return CURRENT_TEST_ID ? (SESSION_PREFIX + CURRENT_TEST_ID) : (SESSION_PREFIX + 'default');
 }
 
-// Лёгкое сохранение — только то, что меняется при ответе/навигации
+let _saveTimer = null;
+function saveStateSync() {
+  if (_saveTimer) return;
+  _saveTimer = setTimeout(() => {
+    _saveTimer = null;
+    saveStateLight();
+  }, 150);
+}
+
 function saveStateLight() {
   try {
     if (!state.session) {
-      // если сессии нет — сохраняем хотя бы настройки/избранное
-      const toSave = {
+      localStorage.setItem(getSaveKey(), JSON.stringify({
         testId: CURRENT_TEST_ID,
         answers: state.answers,
         favorites: state.favorites,
         settings: state.settings,
         session: null
-      };
-      localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
+      }));
       return;
     }
-    const toSave = {
+    const light = {
       testId: CURRENT_TEST_ID,
       answers: state.answers,
       favorites: state.favorites,
       settings: state.settings,
       session: {
-        order: state.session.order,
         pos: state.session.pos,
         answers: state.session.answers,
         checked: state.session.checked || {},
         mode: state.session.mode,
-        qShuffledOpts: state.session.qShuffledOpts || {},
         timeRemaining: timeRemaining
       }
     };
-    localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
+    localStorage.setItem(getSaveKey(), JSON.stringify(light));
 
     if (CURRENT_TEST_ID) {
       localStorage.setItem(LAST_TEST_KEY, JSON.stringify({
@@ -488,42 +500,64 @@ function saveStateLight() {
         title: CURRENT_TEST_TITLE
       }));
     }
-
-    if (tg && tg.CloudStorage) {
-      // облако — реже (только по ответу, не на каждый скролл)
-      tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(toSave), () => {});
-    }
   } catch(e) {
-    console.warn('Save failed:', e);
+    console.warn('Save light failed:', e);
   }
 }
 
-// Полное сохранение — то же самое, но с явным указанием, что пишем всё.
-// (Оставлено для совместимости с прежними вызовами saveStateSync.)
-function saveStateSync() { saveStateLight(); }
+function saveSessionMeta() {
+  try {
+    localStorage.setItem(getSaveKey() + META_SUFFIX, JSON.stringify({
+      order: state.session?.order || null,
+      qShuffledOpts: state.session?.qShuffledOpts || null
+    }));
+  } catch(e) {
+    console.warn('Save meta failed:', e);
+  }
+}
+
+function saveToCloud() {
+  if (!(tg && tg.CloudStorage) || !CURRENT_TEST_ID) return;
+  try {
+    const lightRaw = localStorage.getItem(getSaveKey());
+    if (!lightRaw) return;
+    const full = JSON.parse(lightRaw);
+    const metaRaw = localStorage.getItem(getSaveKey() + META_SUFFIX);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      full.session = { ...(full.session || {}), order: meta.order, qShuffledOpts: meta.qShuffledOpts };
+    }
+    tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(full), () => {});
+  } catch(e) {}
+}
 
 async function loadStateAsync() {
   try {
-    let raw = null;
-    raw = localStorage.getItem(getSaveKey());
-
+    let raw = localStorage.getItem(getSaveKey());
     if (!raw && tg && tg.CloudStorage) {
       raw = await new Promise(r => tg.CloudStorage.getItem(getSaveKey(), (e, v) => r(e ? null : v)));
     }
+    if (!raw) return;
 
-    if (raw) {
-      const s = JSON.parse(raw);
-      state.answers = s.answers || {};
-      state.favorites = s.favorites || {};
-      if (s.settings) state.settings = { ...state.settings, ...s.settings };
+    const s = JSON.parse(raw);
+    state.answers = s.answers || {};
+    state.favorites = s.favorites || {};
+    if (s.settings) state.settings = { ...state.settings, ...s.settings };
 
-      if (s.session && s.session.order && s.session.order.length > 0) {
-        state.session = s.session;
-        state.session.checked = s.session.checked || {};
-        timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
-      } else {
-        state.session = null;
-      }
+    if (s.session) {
+      const metaRaw = localStorage.getItem(getSaveKey() + META_SUFFIX);
+      const meta = metaRaw ? JSON.parse(metaRaw) : null;
+      state.session = {
+        ...s.session,
+        order: meta?.order || s.session.order || [],
+        qShuffledOpts: meta?.qShuffledOpts || s.session.qShuffledOpts || {},
+        checked: s.session.checked || {},
+        renderedCount: 0
+      };
+      timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
+      if (!state.session.order.length) state.session = null;
+    } else {
+      state.session = null;
     }
   } catch(e) {
     console.error('Load state failed:', e);
@@ -539,14 +573,17 @@ let state = {
     answerNow: true, shuffleQ: false, shuffleA: false,
     testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0,
     frozenOrder: null,
-    rangeFrom: 1,     // [NEW]
-    rangeTo: 0        // [NEW] 0 = до конца
+    rangeFrom: 1,
+    rangeTo: 0
   },
   session: null
 };
 
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
 let isProgrammaticScroll = false;
+
+const CHUNK_SIZE = 500;
+const NAV_WINDOW = 50;
 
 function shuffle(arr){
   const a = arr.slice();
@@ -584,21 +621,18 @@ function updateStats(){
   document.getElementById('sGood').textContent = good;
   document.getElementById('sBad').textContent = bad;
   document.getElementById('progressFill').style.width = (TOTAL ? (answered / TOTAL * 100) : 0) + '%';
-  // [CHANGED] не перерисовываем всю сетку — только текущую кнопку
   if (state.session) updateNavButtonCurrent();
 }
 
-// [NEW] точечное обновление активной кнопки навигации
 function updateNavButtonCurrent(){
   if (!state.session) return;
   const grid = document.getElementById('navGrid');
   if (!grid) return;
-  grid.querySelectorAll('.nav-btn').forEach((btn, i) => {
-    btn.classList.toggle('active', i === state.session.pos);
+  grid.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.idx) === state.session.pos);
   });
 }
 
-// [NEW] точечное обновление состояния одной кнопки (по qIndex)
 function updateNavButtonByQi(qIndex){
   const btn = document.querySelector(`.nav-btn[data-qi="${qIndex}"]`);
   if (!btn) return;
@@ -613,16 +647,24 @@ function updateNavButtonByQi(qIndex){
   }
 }
 
-// [CHANGED] полная перерисовка сетки — только при старте/смене порядка
+/* ============================================================
+   ВИРТУАЛИЗАЦИЯ СЕТКИ НАВИГАЦИИ (окно 50)
+   ============================================================ */
 function renderNavGrid(){
   const grid = document.getElementById('navGrid');
-  if (!grid) return;
-  if (!state.session) { grid.innerHTML = ''; return; }
+  if (!grid || !state.session) { if (grid) grid.innerHTML = ''; return; }
+  const total = state.session.order.length;
+  const W = Math.min(NAV_WINDOW, total);
+  const start = Math.max(0, Math.min(state.session.pos - Math.floor(W/2), total - W));
+  const end = Math.min(total, start + W);
+
   const frag = document.createDocumentFragment();
-  state.session.order.forEach((qIndex, i) => {
+  for (let i = start; i < end; i++){
+    const qIndex = state.session.order[i];
     const btn = document.createElement('button');
     btn.className = 'nav-btn';
     btn.dataset.qi = qIndex;
+    btn.dataset.idx = i;
     if (i === state.session.pos) btn.classList.add('active');
     btn.textContent = qIndex + 1;
     const ans = state.session.answers[qIndex];
@@ -633,35 +675,41 @@ function renderNavGrid(){
     } else if (ans !== undefined && ans !== null) {
       btn.classList.add('white-passed');
     }
-    btn.onclick = () => {
-      state.session.pos = i;
-      saveStateSync();
-      updateNavButtonCurrent();
-      scrollToCard(i);
-      document.querySelector('.nav-btn.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    };
     frag.appendChild(btn);
-  });
+  }
   grid.innerHTML = '';
   grid.appendChild(frag);
+
+  // делегирование кликов — один раз
+  if (!grid.dataset.delegated){
+    grid.dataset.delegated = '1';
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-btn');
+      if (!btn || !state.session) return;
+      const i = Number(btn.dataset.idx);
+      if (!Number.isFinite(i)) return;
+      state.session.pos = i;
+      saveStateSync();
+      renderNavGrid();
+      scrollToCard(i);
+    });
+  }
 }
 
-function scrollToCard(idx){
-  const container = document.getElementById('swipeContainer');
-  const cards = container.querySelectorAll('.card');
-  const target = cards[idx];
-  if (!target) return;
-  // [NEW] дорисовать нужную карточку перед скроллом (ленивая отрисовка)
-  renderCardAt(idx);
-  renderCardAt(idx - 1);
-  renderCardAt(idx + 1);
-  isProgrammaticScroll = true;
-  container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
-  setTimeout(() => { isProgrammaticScroll = false; }, 400);
+function maybeRerenderNav(){
+  if (!state.session) return;
+  const grid = document.getElementById('navGrid');
+  const btns = grid.querySelectorAll('.nav-btn');
+  if (!btns.length) { renderNavGrid(); return; }
+  const start = Number(btns[0].dataset.idx);
+  const end = start + btns.length;
+  const pos = state.session.pos;
+  if (pos < start + 5 || pos > end - 5) renderNavGrid();
+  else updateNavButtonCurrent();
 }
 
 /* ============================================================
-   ЛЕНИВАЯ ОТРИСОВКА КАРТОЧЕК  [NEW]
+   КАРКАСЫ КАРТОЧЕК + ЧАНКИ
    ============================================================ */
 function buildCardShell(qIndex){
   const card = document.createElement('div');
@@ -671,12 +719,50 @@ function buildCardShell(qIndex){
   return card;
 }
 
-// Полная отрисовка конкретной карточки (idempotent)
+function appendCardChunk(size){
+  if (!state.session) return;
+  const area = document.getElementById('quizArea');
+  const total = state.session.order.length;
+  const start = state.session.renderedCount || 0;
+  const end = Math.min(total, start + size);
+  if (start >= end) return;
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < end; i++){
+    frag.appendChild(buildCardShell(state.session.order[i]));
+  }
+  area.appendChild(frag);
+  state.session.renderedCount = end;
+}
+
+function ensureChunkAround(idx){
+  if (!state.session) return;
+  const threshold = 20;
+  if (idx >= (state.session.renderedCount || 0) - threshold &&
+      (state.session.renderedCount || 0) < state.session.order.length) {
+    appendCardChunk(CHUNK_SIZE);
+  }
+}
+
+function scrollToCard(idx){
+  if (!state.session) return;
+  ensureChunkAround(idx);
+  const container = document.getElementById('swipeContainer');
+  const cards = container.querySelectorAll('.card');
+  const target = cards[idx];
+  if (!target) return;
+  renderCardAt(idx);
+  renderCardAt(idx - 1);
+  renderCardAt(idx + 1);
+  isProgrammaticScroll = true;
+  container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
+  setTimeout(() => { isProgrammaticScroll = false; }, 400);
+}
+
 function renderCardAt(idx){
   if (!state.session) return;
   if (idx < 0 || idx >= state.session.order.length) return;
   const qIndex = state.session.order[idx];
-  let card = document.getElementById('card-' + qIndex);
+  const card = document.getElementById('card-' + qIndex);
   if (!card) return;
   if (card.dataset.rendered === '1') return;
 
@@ -735,7 +821,6 @@ function renderCardAt(idx){
   attachEventsForCard(card, qIndex, idx);
 }
 
-// Отрисовка каркаса всех карточек + активной ±1
 function renderAllQuestions(){
   const area = document.getElementById('quizArea');
   if (!state.session || state.session.pos >= state.session.order.length){
@@ -746,14 +831,10 @@ function renderAllQuestions(){
   if (!state.session.checked) state.session.checked = {};
   if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
 
-  const frag = document.createDocumentFragment();
-  state.session.order.forEach((qIndex) => {
-    frag.appendChild(buildCardShell(qIndex));
-  });
   area.innerHTML = '';
-  area.appendChild(frag);
+  state.session.renderedCount = 0;
+  appendCardChunk(CHUNK_SIZE);
 
-  // отрисовать активную и соседние
   renderCardAt(state.session.pos);
   renderCardAt(state.session.pos - 1);
   renderCardAt(state.session.pos + 1);
@@ -770,7 +851,6 @@ function renderAllQuestions(){
   }, 50);
 }
 
-// Привязка событий к одной карточке
 function attachEventsForCard(card, qIndex, idx){
   const starBtn = card.querySelector('.star-btn');
   if (starBtn) {
@@ -827,7 +907,7 @@ function attachEventsForCard(card, qIndex, idx){
           }
           state.session.answers[qi] = current.length ? current : undefined;
           saveStateSync();
-          card.querySelectorAll(`.opt`).forEach(b => {
+          card.querySelectorAll('.opt').forEach(b => {
             b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
           });
           updateStats();
@@ -861,10 +941,9 @@ function attachEventsForCard(card, qIndex, idx){
       } else {
         current = [origIdx];
       }
-
       state.session.answers[qi] = current.length ? current : undefined;
       saveStateSync();
-      card.querySelectorAll(`.opt`).forEach(b => {
+      card.querySelectorAll('.opt').forEach(b => {
         b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
       });
       updateStats();
@@ -912,11 +991,11 @@ function attachEventsForCard(card, qIndex, idx){
       if (idx < state.session.order.length - 1) {
         state.session.pos = idx + 1;
         saveStateSync();
-        // дорисовать следующую и соседние
+        ensureChunkAround(idx + 1);
         renderCardAt(idx + 1);
         renderCardAt(idx + 2);
         renderCardAt(idx);
-        updateNavButtonCurrent();
+        maybeRerenderNav();
         scrollToCard(idx + 1);
       } else renderResult();
     };
@@ -927,13 +1006,11 @@ function applyAnswerStyles(qIndex) {
   const card = document.getElementById('card-' + qIndex);
   if (!card) return;
   const q = QUESTIONS[qIndex];
-  const opts = card.querySelectorAll('.opt');
-  opts.forEach(opt => {
+  card.querySelectorAll('.opt').forEach(opt => {
     opt.classList.add('disabled');
     opt.disabled = true;
     const origIdx = Number(opt.dataset.orig);
-    const isCorrect = q.correctSet.includes(origIdx);
-    if (isCorrect) {
+    if (q.correctSet.includes(origIdx)) {
       opt.classList.remove('selected', 'wrong');
       opt.classList.add('correct');
     } else {
@@ -975,14 +1052,16 @@ function autoFailCurrentQuestion(){
   if (next < state.session.order.length) {
     state.session.pos = next;
     saveStateSync();
+    ensureChunkAround(next);
     renderCardAt(next);
     renderCardAt(next + 1);
-    updateNavButtonCurrent();
+    maybeRerenderNav();
     scrollToCard(next);
   }
   else renderResult();
 }
 
+/* Scroll-listener с доснапом */
 document.getElementById('swipeContainer').addEventListener('scroll', function() {
   if (!state.session || isProgrammaticScroll) return;
   const container = this;
@@ -1000,14 +1079,21 @@ document.getElementById('swipeContainer').addEventListener('scroll', function() 
 
     if (state.session.pos !== closestIdx && closestIdx >= 0 && closestIdx < state.session.order.length) {
       state.session.pos = closestIdx;
+      ensureChunkAround(closestIdx);
       saveStateSync();
-      // дорисовать соседние
       renderCardAt(closestIdx);
       renderCardAt(closestIdx - 1);
       renderCardAt(closestIdx + 1);
-      updateNavButtonCurrent();
-      document.querySelector('.nav-btn.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      maybeRerenderNav();
       startQuestionTimer();
+    }
+
+    // доснап, если остановились между карточками
+    const target = cards[closestIdx];
+    if (target && Math.abs(container.scrollLeft - target.offsetLeft) > 4) {
+      isProgrammaticScroll = true;
+      container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
+      setTimeout(() => { isProgrammaticScroll = false; }, 400);
     }
   }, 100);
 });
@@ -1030,10 +1116,12 @@ function renderResult(){
   const finishedSession = state.session;
   state.session = null;
   saveStateSync();
+  saveToCloud();
   applyTitles(null);
 
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
+  document.getElementById('navGrid').innerHTML = '';
 
   const area = document.getElementById('quizArea');
   area.innerHTML = `
@@ -1084,7 +1172,7 @@ function renderResult(){
 }
 
 /* ============================================================
-   СТАРТ СЕССИИ  [CHANGED] — лимит + диапазон
+   СТАРТ СЕССИИ
    ============================================================ */
 async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length) { uiAlert({ title: 'Нет вопросов', text: 'Сначала выберите тест.', icon: 'info' }); return; }
@@ -1098,7 +1186,7 @@ async function startSession(customOrder = null, restore = false){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining <= 60);
     if (timeRemaining > 0) startTimer();
-    renderAllQuestions(); updateStats();
+    renderAllQuestions(); updateStats(); renderNavGrid();
     return;
   }
 
@@ -1112,14 +1200,11 @@ async function startSession(customOrder = null, restore = false){
     } else {
       order = QUESTIONS.map((_, i) => i);
     }
-
-    // 1) лимит
     const limit = state.settings.questionLimit > 0
       ? Math.min(state.settings.questionLimit, TOTAL)
       : TOTAL;
     order = order.slice(0, limit);
 
-    // 2) диапазон [from, to] 1-based, включительно
     const { from, to } = clampRange();
     order = order.slice(from - 1, to);
   }
@@ -1136,14 +1221,15 @@ async function startSession(customOrder = null, restore = false){
     answers: {},
     checked: {},
     mode: state.settings.answerNow ? 'normal' : 'exam',
-    qShuffledOpts: {}
+    qShuffledOpts: {},
+    renderedCount: 0
   };
   timeRemaining = state.settings.testTimerMinutes * 60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
   saveStateSync();
-  startTimer(); renderAllQuestions(); updateStats();
-  renderNavGrid();
+  saveSessionMeta();
+  startTimer(); renderAllQuestions(); updateStats(); renderNavGrid();
 }
 
 function startTimer(){
@@ -1161,19 +1247,16 @@ function stopTimer(){ clearInterval(timerInterval); }
 function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
 
 /* ============================================================
-   ДИАПАЗОН  [NEW]
+   ДИАПАЗОН
    ============================================================ */
 function clampRange() {
   const max = TOTAL || 1;
   let from = Number(state.settings.rangeFrom) || 1;
   let to = Number(state.settings.rangeTo) || 0;
-
   if (from < 1) from = 1;
   if (from > max) from = max;
-
   if (to <= 0 || to > max) to = max;
   if (to < from) to = from;
-
   state.settings.rangeFrom = from;
   state.settings.rangeTo = to;
   return { from, to };
@@ -1230,7 +1313,6 @@ selSubject.onchange = () => {
   details.innerHTML = `<summary>Выберите тест (${s.tests.length})</summary><div class="test-list" id="innerTestList"></div>`;
   const list = details.querySelector('#innerTestList');
   s.tests.forEach((t) => {
-    // [NEW] кэшируем результат парсинга для подсчёта
     if (t._qCount === undefined) {
       try { t._qCount = parse(t.raw).length; } catch(e) { t._qCount = 0; }
     }
@@ -1243,12 +1325,23 @@ selSubject.onchange = () => {
       CURRENT_TEST_ID = t.id || (t.title || 'test'); CURRENT_TEST_TITLE = t.title || 'Тест'; applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(t.raw); TOTAL = QUESTIONS.length;
 
-      state = { answers: {}, favorites: {}, settings: { answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA, testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0, questionTimerSec: state.settings.questionTimerSec, frozenOrder: null, rangeFrom: 1, rangeTo: 0 }, session: null };
+      state = {
+        answers: {}, favorites: {},
+        settings: {
+          answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA,
+          testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0,
+          questionTimerSec: state.settings.questionTimerSec, frozenOrder: null,
+          rangeFrom: 1, rangeTo: 0
+        },
+        session: null
+      };
 
       await loadStateAsync();
 
       updateStats();
-      document.getElementById('sideMaxQ').textContent = TOTAL; document.getElementById('sideQCount').value = ''; document.getElementById('sideQCount').max = TOTAL;
+      document.getElementById('sideMaxQ').textContent = TOTAL;
+      document.getElementById('sideQCount').value = '';
+      document.getElementById('sideQCount').max = TOTAL;
 
       await startSession(null, !!state.session);
       closeSidebar();
@@ -1315,10 +1408,20 @@ async function restoreLastSession() {
     state.answers = s.answers || {};
     state.favorites = s.favorites || {};
     if (s.settings) state.settings = { ...state.settings, ...s.settings };
-    if (!s.session || !s.session.order || !s.session.order.length) return false;
+    if (!s.session) return false;
 
-    state.session = s.session;
-    state.session.checked = s.session.checked || {};
+    const metaRaw = localStorage.getItem(getSaveKey() + META_SUFFIX);
+    const meta = metaRaw ? JSON.parse(metaRaw) : null;
+    const order = meta?.order || s.session.order || [];
+    if (!order.length) return false;
+
+    state.session = {
+      ...s.session,
+      order,
+      qShuffledOpts: meta?.qShuffledOpts || s.session.qShuffledOpts || {},
+      checked: s.session.checked || {},
+      renderedCount: 0
+    };
     timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes * 60;
 
     syncAnswersFromSession();
@@ -1338,22 +1441,25 @@ async function restoreLastSession() {
    ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
 function openSidebar() { overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); if (tg?.BackButton) tg.BackButton.show(); }
-function closeSidebar() { overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) saveStateSync(); }
+function closeSidebar() {
+  overlay.classList.remove('show'); sidebar.classList.remove('show');
+  if (tg?.BackButton) tg.BackButton.hide();
+  if (state.session) { saveStateSync(); saveSessionMeta(); }
+}
 
 document.getElementById('openSettingsBtn').onclick = openSidebar;
 document.getElementById('closeSettingsBtn').onclick = closeSidebar;
 overlay.onclick = closeSidebar;
 
 const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = document.getElementById('chkShuffleQ'), chkShuffleA = document.getElementById('chkShuffleA'), testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput'), sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
-const rangeFromInput = document.getElementById('rangeFromInput');  // [NEW]
-const rangeToInput = document.getElementById('rangeToInput');      // [NEW]
+const rangeFromInput = document.getElementById('rangeFromInput');
+const rangeToInput = document.getElementById('rangeToInput');
 
 function updateSidebarUI() {
   chkAnswerNow.checked = state.settings.answerNow; chkShuffleQ.checked = state.settings.shuffleQ; chkShuffleA.checked = state.settings.shuffleA;
   testTimerInput.value = state.settings.testTimerMinutes; questionTimerInput.value = state.settings.questionTimerSec;
   sideQCount.value = (state.settings.questionLimit === TOTAL || TOTAL === 0) ? '' : state.settings.questionLimit; sideMaxQ.textContent = TOTAL;
 
-  // [NEW] диапазон
   const { from, to } = clampRange();
   rangeFromInput.max = TOTAL || 1;
   rangeToInput.max = TOTAL || 1;
@@ -1386,7 +1492,6 @@ sideQCount.onchange = (e) => {
 };
 document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val === 'all') ? TOTAL : Math.min(Number(val), TOTAL); clampRange(); saveStateSync(); updateSidebarUI(); }; });
 
-// [NEW] обработчики диапазона
 rangeFromInput.onchange = (e) => {
   state.settings.rangeFrom = Number(e.target.value) || 1;
   clampRange(); saveStateSync(); updateSidebarUI();
@@ -1433,6 +1538,11 @@ document.getElementById('btnReshuffle').onclick = async () => {
 document.getElementById('btnOnlyFav').onclick = async () => { const favs = Object.keys(state.favorites).map(Number); if (!favs.length) { await uiAlert({ title: 'Избранных нет', text: 'Добавьте вопросы в избранное.', icon: 'info' }); return; } await startSession(favs); closeSidebar(); };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session) { await uiAlert({ title: 'Нет теста', text: 'Сначала откройте тест.', icon: 'info' }); return; } const ok = await uiConfirm({ title: 'Завершить досрочно?', text: 'Неотвеченные вопросы будут засчитаны как пропущенные.', icon: 'danger', okText: 'Завершить', cancelText: 'Отмена', danger: true }); if (ok) { closeSidebar(); renderResult(); } };
 document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title: 'Очистить избранное?', text: 'Все вопросы будут удалены из избранного.', icon: 'warn', okText: 'Очистить', cancelText: 'Отмена' }); if (ok) { state.favorites = {}; saveStateSync(); updateStats(); closeSidebar(); } };
+
+window.addEventListener('pagehide', saveToCloud);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveToCloud();
+});
 
 (async function init() {
   updateStats();
