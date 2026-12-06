@@ -52,8 +52,15 @@
   .nav-btn.bad{background:rgba(231,76,60,0.2); border-color:var(--bad); color:var(--bad)}
   .nav-btn.white-passed{background:rgba(255,255,255,0.15); border-color:var(--text); color:var(--text)}
 
-  .swipe-container { display: flex; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; border-radius: 12px; flex: 1; padding: 0; contain: strict; }
-  .swipe-container::-webkit-scrollbar { display: none; }
+  .swipe-container { 
+    display: flex; 
+    overflow: hidden; 
+    width: 100%; 
+    border-radius: 12px; 
+    flex: 1; 
+    padding: 0; 
+    position: relative;
+  }
 
   .card{
     flex: 0 0 100%;
@@ -63,6 +70,7 @@
     contain: layout style paint;
     content-visibility: auto;
     contain-intrinsic-size: 100% 600px;
+    display: none; /* Скрываем по умолчанию */
   }
   .q-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px; gap: 10px;}
   .q-titles{display: flex; flex-direction: column; gap: 4px; flex:1; min-width:0;}
@@ -148,7 +156,7 @@
   .timer-controls{display:flex;gap:6px}
   .timer-controls .btn{flex:1;padding:8px;font-size:12px}
 
-  .result{text-align:center;padding:24px 16px; flex: 0 0 100%; background:var(--panel); border-radius:12px; border:1px solid var(--border); height: max-content;}
+  .result{text-align:center;padding:24px 16px; flex: 0 0 100%; background:var(--panel); border-radius:12px; border:1px solid var(--border); height: max-content; display: block;}
   .result .grade{font-size:56px;font-weight:800;color:var(--text);margin:8px 0}
   .result .pct{font-size:18px;color:var(--muted);margin-bottom:20px}
   .result-stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:20px;font-size:14px}
@@ -236,7 +244,7 @@
 
   <div class="swipe-container" id="swipeContainer">
     <div id="quizArea" style="display:flex; width:100%; flex-shrink:0;">
-      <div class="card" style="text-align:center; padding:40px 20px;">
+      <div class="card" style="text-align:center; padding:40px 20px; display: block;">
         <div style="font-size:15px; color:var(--muted); margin-bottom:12px;">Тест не выбран</div>
         <div style="font-size:13px; color:var(--muted); line-height:1.5;">Откройте меню настроек и выберите тест</div>
       </div>
@@ -352,9 +360,6 @@
 </div>
 
 <script>
-/* ============================================================
-   TELEGRAM
-   ============================================================ */
 const tg = window.Telegram?.WebApp;
 const isTelegram = !!tg;
 
@@ -385,11 +390,8 @@ if (isTelegram) {
   }
 }
 
-/* ============================================================
-   ДАННЫЕ И ПАРСИНГ
-   ============================================================ */
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
-let LAST_SESSION_TOTAL = 0; // [NEW] Храним длину завершенной сессии для статистики
+let LAST_SESSION_TOTAL = 0; 
 
 function parse(raw){
   const text = Array.isArray(raw) ? raw.join('\n') : String(raw);
@@ -448,9 +450,6 @@ function applyTitles(testTitle){
   }
 }
 
-/* ============================================================
-   СОХРАНЕНИЕ (light + meta, throttle, cloud — редко)
-   ============================================================ */
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
 const META_SUFFIX = '_meta';
@@ -576,9 +575,6 @@ async function loadStateAsync() {
   }
 }
 
-/* ============================================================
-   ЛОГИКА
-   ============================================================ */
 let state = {
   answers: {}, favorites: {},
   settings: {
@@ -592,7 +588,7 @@ let state = {
 };
 
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
-let isProgrammaticScroll = false;
+let navWindowStart = 0;
 
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
@@ -624,13 +620,11 @@ function syncAnswersFromSession(){
   }
 }
 
-// [CHANGED] Логика счетчика
 function updateStats(){
   const answered = Object.keys(state.answers).length;
   let good = 0, bad = 0;
   for (const k in state.answers){ if (state.answers[k].correct) good++; else bad++; }
   
-  // Если есть активная сессия, берем её длину. Если нет (тест завершен), берем длину последней сессии. Иначе 0.
   const currentTotal = state.session ? state.session.order.length : LAST_SESSION_TOTAL;
 
   document.getElementById('sAns').textContent = answered;
@@ -666,16 +660,19 @@ function updateNavButtonByQi(qIndex){
   }
 }
 
-/* ============================================================
-   ВИРТУАЛИЗАЦИЯ СЕТКИ НАВИГАЦИИ (окно 50)
-   ============================================================ */
 function renderNavGrid(){
   const grid = document.getElementById('navGrid');
   if (!grid || !state.session) { if (grid) grid.innerHTML = ''; return; }
+  
   const total = state.session.order.length;
-  const W = Math.min(NAV_WINDOW, total);
-  const start = Math.max(0, Math.min(state.session.pos - Math.floor(W/2), total - W));
-  const end = Math.min(total, start + W);
+  const pos = state.session.pos;
+
+  if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
+    navWindowStart = Math.floor(pos / NAV_WINDOW) * NAV_WINDOW;
+  }
+
+  const start = navWindowStart;
+  const end = Math.min(total, start + NAV_WINDOW);
 
   const frag = document.createDocumentFragment();
   for (let i = start; i < end; i++){
@@ -684,8 +681,11 @@ function renderNavGrid(){
     btn.className = 'nav-btn';
     btn.dataset.qi = qIndex;
     btn.dataset.idx = i;
-    if (i === state.session.pos) btn.classList.add('active');
+    
+    if (i === pos) btn.classList.add('active');
+    
     btn.textContent = qIndex + 1;
+
     const ans = state.session.answers[qIndex];
     const checked = state.session.checked && state.session.checked[qIndex];
     if (checked && ans !== undefined && ans !== null){
@@ -698,7 +698,7 @@ function renderNavGrid(){
   }
   grid.innerHTML = '';
   grid.appendChild(frag);
-
+  
   if (!grid.dataset.delegated){
     grid.dataset.delegated = '1';
     grid.addEventListener('click', (e) => {
@@ -706,29 +706,27 @@ function renderNavGrid(){
       if (!btn || !state.session) return;
       const i = Number(btn.dataset.idx);
       if (!Number.isFinite(i)) return;
+      
       state.session.pos = i;
       saveStateSync();
-      renderNavGrid();
-      scrollToCard(i);
+      updateNavButtonCurrent(); 
+      scrollToCard(i); 
     });
   }
 }
 
 function maybeRerenderNav(){
   if (!state.session) return;
-  const grid = document.getElementById('navGrid');
-  const btns = grid.querySelectorAll('.nav-btn');
-  if (!btns.length) { renderNavGrid(); return; }
-  const start = Number(btns[0].dataset.idx);
-  const end = start + btns.length;
+  
   const pos = state.session.pos;
-  if (pos < start + 5 || pos > end - 5) renderNavGrid();
-  else updateNavButtonCurrent();
+  
+  if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
+    renderNavGrid(); 
+  } else {
+    updateNavButtonCurrent();
+  }
 }
 
-/* ============================================================
-   КАРКАСЫ КАРТОЧЕК + ЧАНКИ
-   ============================================================ */
 function buildCardShell(qIndex){
   const card = document.createElement('div');
   card.className = 'card';
@@ -766,14 +764,21 @@ function scrollToCard(idx){
   ensureChunkAround(idx);
   const container = document.getElementById('swipeContainer');
   const cards = container.querySelectorAll('.card');
+  
+  // Скрываем все карточки
+  cards.forEach(c => c.style.display = 'none');
+  
+  // Показываем только нужную
   const target = cards[idx];
-  if (!target) return;
+  if (target) {
+    target.style.display = 'block';
+    target.scrollTop = 0; 
+  }
+
+  // Подгружаем контент для текущей и соседних
   renderCardAt(idx);
   renderCardAt(idx - 1);
   renderCardAt(idx + 1);
-  isProgrammaticScroll = true;
-  container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
-  setTimeout(() => { isProgrammaticScroll = false; }, 400);
 }
 
 function renderCardAt(idx){
@@ -856,17 +861,10 @@ function renderAllQuestions(){
   renderCardAt(state.session.pos);
   renderCardAt(state.session.pos - 1);
   renderCardAt(state.session.pos + 1);
+  
+  scrollToCard(state.session.pos); // Принудительно показываем текущую карточку
 
-  setTimeout(() => {
-    const container = document.getElementById('swipeContainer');
-    const cards = container.querySelectorAll('.card');
-    if (cards[state.session.pos]) {
-      isProgrammaticScroll = true;
-      container.scrollLeft = cards[state.session.pos].offsetLeft;
-      setTimeout(() => { isProgrammaticScroll = false; }, 400);
-    }
-    startQuestionTimer();
-  }, 50);
+  startQuestionTimer();
 }
 
 function attachEventsForCard(card, qIndex, idx){
@@ -911,7 +909,7 @@ function attachEventsForCard(card, qIndex, idx){
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
             state.answers[qi] = { selected: current, correct: false };
-            saveStateImmediate(); // [FIX] Мгновенное сохранение при ответе
+            saveStateImmediate();
             stopQuestionTimer();
             applyAnswerStyles(qi);
             updateStats();
@@ -945,7 +943,7 @@ function attachEventsForCard(card, qIndex, idx){
         if (!state.session.checked) state.session.checked = {};
         state.session.checked[qi] = true;
         state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
-        saveStateImmediate(); // [FIX] Мгновенное сохранение
+        saveStateImmediate();
         stopQuestionTimer();
         applyAnswerStyles(qi);
         updateStats();
@@ -960,7 +958,7 @@ function attachEventsForCard(card, qIndex, idx){
         current = [origIdx];
       }
       state.session.answers[qi] = current.length ? current : undefined;
-      saveStateImmediate(); // [FIX]
+      saveStateImmediate();
       card.querySelectorAll('.opt').forEach(b => {
         b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
       });
@@ -982,7 +980,7 @@ function attachEventsForCard(card, qIndex, idx){
       state.session.checked[qIndex] = true;
       state.session.answers[qIndex] = current;
       state.answers[qIndex] = { selected: current, correct: isCorrectAnswer(q, current) };
-      saveStateImmediate(); // [FIX]
+      saveStateImmediate();
       stopQuestionTimer();
       applyAnswerStyles(qIndex);
       updateStats();
@@ -1079,41 +1077,6 @@ function autoFailCurrentQuestion(){
   else renderResult();
 }
 
-document.getElementById('swipeContainer').addEventListener('scroll', function() {
-  if (!state.session || isProgrammaticScroll) return;
-  const container = this;
-  clearTimeout(window.scrollTimeout);
-  window.scrollTimeout = setTimeout(() => {
-    const cards = container.querySelectorAll('.card');
-    if (!cards.length) return;
-
-    let closestIdx = 0;
-    let minDist = Infinity;
-    cards.forEach((card, i) => {
-      const dist = Math.abs(container.scrollLeft - card.offsetLeft);
-      if (dist < minDist) { minDist = dist; closestIdx = i; }
-    });
-
-    if (state.session.pos !== closestIdx && closestIdx >= 0 && closestIdx < state.session.order.length) {
-      state.session.pos = closestIdx;
-      ensureChunkAround(closestIdx);
-      saveStateSync();
-      renderCardAt(closestIdx);
-      renderCardAt(closestIdx - 1);
-      renderCardAt(closestIdx + 1);
-      maybeRerenderNav();
-      startQuestionTimer();
-    }
-
-    const target = cards[closestIdx];
-    if (target && Math.abs(container.scrollLeft - target.offsetLeft) > 4) {
-      isProgrammaticScroll = true;
-      container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
-      setTimeout(() => { isProgrammaticScroll = false; }, 400);
-    }
-  }, 100);
-});
-
 function renderResult(){
   stopTimer(); stopQuestionTimer();
 
@@ -1127,7 +1090,7 @@ function renderResult(){
   });
 
   const total = state.session.order.length;
-  LAST_SESSION_TOTAL = total; // [FIX] Запоминаем длину сессии для счетчика
+  LAST_SESSION_TOTAL = total; 
   
   const pct = total ? Math.round(good / total * 100) : 0;
   const grade = pct >= 90 ? '5' : pct >= 75 ? '4' : pct >= 60 ? '3' : '2';
@@ -1231,7 +1194,9 @@ async function startSession(customOrder = null, restore = false){
   }
 
   state.answers = {};
-  LAST_SESSION_TOTAL = 0; // Сбрасываем при старте
+  LAST_SESSION_TOTAL = 0; 
+  navWindowStart = 0; 
+  
   state.session = {
     order,
     pos: 0,
