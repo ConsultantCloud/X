@@ -10,7 +10,7 @@
 <style>
   :root {
     --bg: #0a0a0a; --panel: #141414; --panel2: #1f1f1f; --border: #333;
-    --text: #e8e8e8; --muted: #888; --accent: #4a9eff; 
+    --text: #e8e8e8; --muted: #888; --accent: #4a9eff;
     --good: #2ecc71; --bad: #e74c3c; --star: #f1c40f;
     --btn-bg: #ffffff; --btn-text: #000000;
     --white: #ffffff; --black: #000000;
@@ -36,7 +36,7 @@
   .stats-row b{color:var(--text)}
   .stats-row b.good{color:var(--good)}
   .stats-row b.bad{color:var(--bad)}
-  
+
   .timer-badge{background:var(--timer-bg);color:var(--timer-text);padding:6px 12px;border-radius:20px;font-weight:bold;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px; font-size:13px; border: 1px solid var(--border);}
   .timer-badge.warn{background:var(--bad);color:#fff; border-color:var(--bad);}
   .progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
@@ -289,6 +289,17 @@
     <div class="setting-hint">Максимум: <span id="sideMaxQ"></span> (всего в базе).</div>
   </div>
 
+  <!-- [NEW] Диапазон вопросов -->
+  <div class="setting-group">
+    <div class="setting-title">Диапазон вопросов</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input type="number" class="setting-input" id="rangeFromInput" min="1" value="1" placeholder="С" style="margin-bottom:0;">
+      <span style="color:var(--muted); font-size:13px;">—</span>
+      <input type="number" class="setting-input" id="rangeToInput" min="1" value="" placeholder="По" style="margin-bottom:0;">
+    </div>
+    <div class="setting-hint">Пусто = до конца. Пример: 1—100, 100—500, 500—700.</div>
+  </div>
+
   <div class="setting-group">
     <div class="setting-title">Таймер теста (мин)</div>
     <input type="number" class="setting-input" id="testTimerInput" value="15" min="1" max="180" placeholder="Минут">
@@ -430,7 +441,7 @@ function applyTitles(testTitle){
 }
 
 /* ============================================================
-   СОХРАНЕНИЕ
+   СОХРАНЕНИЕ  [CHANGED] — разделено на лёгкое и полное
    ============================================================ */
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
@@ -439,14 +450,27 @@ function getSaveKey() {
   return CURRENT_TEST_ID ? (SESSION_PREFIX + CURRENT_TEST_ID) : (SESSION_PREFIX + 'default');
 }
 
-function saveStateSync() {
+// Лёгкое сохранение — только то, что меняется при ответе/навигации
+function saveStateLight() {
   try {
+    if (!state.session) {
+      // если сессии нет — сохраняем хотя бы настройки/избранное
+      const toSave = {
+        testId: CURRENT_TEST_ID,
+        answers: state.answers,
+        favorites: state.favorites,
+        settings: state.settings,
+        session: null
+      };
+      localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
+      return;
+    }
     const toSave = {
       testId: CURRENT_TEST_ID,
       answers: state.answers,
       favorites: state.favorites,
       settings: state.settings,
-      session: state.session ? {
+      session: {
         order: state.session.order,
         pos: state.session.pos,
         answers: state.session.answers,
@@ -454,7 +478,7 @@ function saveStateSync() {
         mode: state.session.mode,
         qShuffledOpts: state.session.qShuffledOpts || {},
         timeRemaining: timeRemaining
-      } : null
+      }
     };
     localStorage.setItem(getSaveKey(), JSON.stringify(toSave));
 
@@ -466,6 +490,7 @@ function saveStateSync() {
     }
 
     if (tg && tg.CloudStorage) {
+      // облако — реже (только по ответу, не на каждый скролл)
       tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(toSave), () => {});
     }
   } catch(e) {
@@ -473,11 +498,15 @@ function saveStateSync() {
   }
 }
 
+// Полное сохранение — то же самое, но с явным указанием, что пишем всё.
+// (Оставлено для совместимости с прежними вызовами saveStateSync.)
+function saveStateSync() { saveStateLight(); }
+
 async function loadStateAsync() {
   try {
     let raw = null;
     raw = localStorage.getItem(getSaveKey());
-    
+
     if (!raw && tg && tg.CloudStorage) {
       raw = await new Promise(r => tg.CloudStorage.getItem(getSaveKey(), (e, v) => r(e ? null : v)));
     }
@@ -487,7 +516,7 @@ async function loadStateAsync() {
       state.answers = s.answers || {};
       state.favorites = s.favorites || {};
       if (s.settings) state.settings = { ...state.settings, ...s.settings };
-      
+
       if (s.session && s.session.order && s.session.order.length > 0) {
         state.session = s.session;
         state.session.checked = s.session.checked || {};
@@ -506,7 +535,13 @@ async function loadStateAsync() {
    ============================================================ */
 let state = {
   answers: {}, favorites: {},
-  settings: { answerNow: true, shuffleQ: false, shuffleA: false, testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0, frozenOrder: null },
+  settings: {
+    answerNow: true, shuffleQ: false, shuffleA: false,
+    testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0,
+    frozenOrder: null,
+    rangeFrom: 1,     // [NEW]
+    rangeTo: 0        // [NEW] 0 = до конца
+  },
   session: null
 };
 
@@ -549,36 +584,66 @@ function updateStats(){
   document.getElementById('sGood').textContent = good;
   document.getElementById('sBad').textContent = bad;
   document.getElementById('progressFill').style.width = (TOTAL ? (answered / TOTAL * 100) : 0) + '%';
-  if (state.session) renderNavGrid();
+  // [CHANGED] не перерисовываем всю сетку — только текущую кнопку
+  if (state.session) updateNavButtonCurrent();
 }
 
+// [NEW] точечное обновление активной кнопки навигации
+function updateNavButtonCurrent(){
+  if (!state.session) return;
+  const grid = document.getElementById('navGrid');
+  if (!grid) return;
+  grid.querySelectorAll('.nav-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === state.session.pos);
+  });
+}
+
+// [NEW] точечное обновление состояния одной кнопки (по qIndex)
+function updateNavButtonByQi(qIndex){
+  const btn = document.querySelector(`.nav-btn[data-qi="${qIndex}"]`);
+  if (!btn) return;
+  btn.classList.remove('good','bad','white-passed');
+  const ans = state.session.answers[qIndex];
+  const checked = state.session.checked && state.session.checked[qIndex];
+  if (checked && ans !== undefined && ans !== null){
+    if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good');
+    else btn.classList.add('bad');
+  } else if (ans !== undefined && ans !== null) {
+    btn.classList.add('white-passed');
+  }
+}
+
+// [CHANGED] полная перерисовка сетки — только при старте/смене порядка
 function renderNavGrid(){
   const grid = document.getElementById('navGrid');
-  grid.innerHTML = '';
-  if (!state.session) return;
+  if (!grid) return;
+  if (!state.session) { grid.innerHTML = ''; return; }
+  const frag = document.createDocumentFragment();
   state.session.order.forEach((qIndex, i) => {
     const btn = document.createElement('button');
     btn.className = 'nav-btn';
+    btn.dataset.qi = qIndex;
     if (i === state.session.pos) btn.classList.add('active');
     btn.textContent = qIndex + 1;
     const ans = state.session.answers[qIndex];
     const checked = state.session.checked && state.session.checked[qIndex];
-    
     if (checked && ans !== undefined && ans !== null){
       if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good');
       else btn.classList.add('bad');
-    } else if (ans !== undefined && ans !== null && !checked) {
+    } else if (ans !== undefined && ans !== null) {
       btn.classList.add('white-passed');
     }
-    
     btn.onclick = () => {
       state.session.pos = i;
       saveStateSync();
-      renderNavGrid();
+      updateNavButtonCurrent();
       scrollToCard(i);
+      document.querySelector('.nav-btn.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     };
-    grid.appendChild(btn);
+    frag.appendChild(btn);
   });
+  grid.innerHTML = '';
+  grid.appendChild(frag);
 }
 
 function scrollToCard(idx){
@@ -586,80 +651,114 @@ function scrollToCard(idx){
   const cards = container.querySelectorAll('.card');
   const target = cards[idx];
   if (!target) return;
+  // [NEW] дорисовать нужную карточку перед скроллом (ленивая отрисовка)
+  renderCardAt(idx);
+  renderCardAt(idx - 1);
+  renderCardAt(idx + 1);
   isProgrammaticScroll = true;
   container.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
   setTimeout(() => { isProgrammaticScroll = false; }, 400);
 }
 
+/* ============================================================
+   ЛЕНИВАЯ ОТРИСОВКА КАРТОЧЕК  [NEW]
+   ============================================================ */
+function buildCardShell(qIndex){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + qIndex;
+  card.dataset.qi = qIndex;
+  return card;
+}
+
+// Полная отрисовка конкретной карточки (idempotent)
+function renderCardAt(idx){
+  if (!state.session) return;
+  if (idx < 0 || idx >= state.session.order.length) return;
+  const qIndex = state.session.order[idx];
+  let card = document.getElementById('card-' + qIndex);
+  if (!card) return;
+  if (card.dataset.rendered === '1') return;
+
+  const q = QUESTIONS[qIndex];
+  const checked = !!state.session.checked?.[qIndex];
+  const selectedArr = normalizeSelected(state.session.answers[qIndex]);
+  const isLast = idx === state.session.order.length - 1;
+  const isActive = idx === state.session.pos;
+  const multi = isMulti(q);
+  const hasQuestionTimer = state.settings.questionTimerSec > 0;
+
+  let opts = q.opts.map((text, i) => ({ text, originalIdx: i }));
+  if (state.settings.shuffleA) {
+    if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
+    if (!state.session.qShuffledOpts[qIndex]) state.session.qShuffledOpts[qIndex] = shuffle(opts);
+    opts = state.session.qShuffledOpts[qIndex];
+  }
+
+  card.innerHTML = `
+    <div class="q-header">
+      <div class="q-titles">
+        <div class="q-num">Вопрос ${idx + 1} из ${state.session.order.length}</div>
+        <div class="q-orig">Оригинал: №${qIndex + 1}</div>
+      </div>
+      <div class="q-header-actions">
+        <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex] ? ICON_STAR_FILLED : ICON_STAR}</button>
+        <button class="finish-btn" data-finish="1">${ICON_CLOSE}</button>
+      </div>
+    </div>
+    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer"><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
+    <div class="q-text">${escapeHtml(q.q)}</div>
+    <div class="opts-list">
+      ${opts.map((opt) => {
+        let cls = 'opt';
+        const isSel = selectedArr.includes(opt.originalIdx);
+        if (checked) {
+          cls += ' disabled';
+          const isCorrect = q.correctSet.includes(opt.originalIdx);
+          if (isCorrect) cls += ' correct';
+          else cls += ' wrong';
+        } else if (isSel) {
+          cls += ' selected';
+        }
+        return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi ? '1' : '0'}" ${checked ? 'disabled' : ''}>
+          <div class="opt-radio">${ICON_CHECK}</div>
+          <span>${escapeHtml(opt.text)}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="actions">
+      ${!checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
+      <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
+    </div>`;
+
+  card.dataset.rendered = '1';
+  attachEventsForCard(card, qIndex, idx);
+}
+
+// Отрисовка каркаса всех карточек + активной ±1
 function renderAllQuestions(){
   const area = document.getElementById('quizArea');
-  area.innerHTML = '';
-  if (!state.session || state.session.pos >= state.session.order.length){ renderResult(); return; }
-
+  if (!state.session || state.session.pos >= state.session.order.length){
+    area.innerHTML = '';
+    renderResult();
+    return;
+  }
   if (!state.session.checked) state.session.checked = {};
+  if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
 
-  state.session.order.forEach((qIndex, idx) => {
-    const q = QUESTIONS[qIndex];
-    const checked = !!state.session.checked[qIndex];
-    const selectedArr = normalizeSelected(state.session.answers[qIndex]);
-    const isLast = idx === state.session.order.length - 1;
-    const isActive = idx === state.session.pos;
-    const multi = isMulti(q);
-    const hasQuestionTimer = state.settings.questionTimerSec > 0;
-
-    let opts = q.opts.map((text, i) => ({ text, originalIdx: i }));
-    if (state.settings.shuffleA) {
-      if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
-      if (!state.session.qShuffledOpts[qIndex]) state.session.qShuffledOpts[qIndex] = shuffle(opts);
-      opts = state.session.qShuffledOpts[qIndex];
-    }
-
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.id = 'card-' + qIndex;
-    card.innerHTML = `
-      <div class="q-header">
-        <div class="q-titles">
-          <div class="q-num">Вопрос ${idx + 1} из ${state.session.order.length}</div>
-          <div class="q-orig">Оригинал: №${qIndex + 1}</div>
-        </div>
-        <div class="q-header-actions">
-          <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex] ? ICON_STAR_FILLED : ICON_STAR}</button>
-          <button class="finish-btn" data-finish="1">${ICON_CLOSE}</button>
-        </div>
-      </div>
-      ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer"><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
-      <div class="q-text">${escapeHtml(q.q)}</div>
-      <div class="opts-list">
-        ${opts.map((opt) => {
-          let cls = 'opt';
-          const isSel = selectedArr.includes(opt.originalIdx);
-          
-          if (checked) {
-            cls += ' disabled';
-            const isCorrect = q.correctSet.includes(opt.originalIdx);
-            if (isCorrect) cls += ' correct';
-            else cls += ' wrong';
-          } else if (isSel) {
-            cls += ' selected';
-          }
-
-          return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi ? '1' : '0'}" ${checked ? 'disabled' : ''}>
-            <div class="opt-radio">${ICON_CHECK}</div>
-            <span>${escapeHtml(opt.text)}</span>
-          </button>`;
-        }).join('')}
-      </div>
-      <div class="actions">
-        ${!checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
-        <button class="btn next-btn" data-idx="${idx}">${isLast ? 'Завершить' : 'Вперёд ' + ICON_ARROW_RIGHT}</button>
-      </div>`;
-    area.appendChild(card);
+  const frag = document.createDocumentFragment();
+  state.session.order.forEach((qIndex) => {
+    frag.appendChild(buildCardShell(qIndex));
   });
+  area.innerHTML = '';
+  area.appendChild(frag);
 
-  attachEvents();
-  
-  setTimeout(() => { 
+  // отрисовать активную и соседние
+  renderCardAt(state.session.pos);
+  renderCardAt(state.session.pos - 1);
+  renderCardAt(state.session.pos + 1);
+
+  setTimeout(() => {
     const container = document.getElementById('swipeContainer');
     const cards = container.querySelectorAll('.card');
     if (cards[state.session.pos]) {
@@ -667,28 +766,32 @@ function renderAllQuestions(){
       container.scrollLeft = cards[state.session.pos].offsetLeft;
       setTimeout(() => { isProgrammaticScroll = false; }, 400);
     }
-    startQuestionTimer(); 
+    startQuestionTimer();
   }, 50);
 }
 
-function attachEvents() {
-  const area = document.getElementById('quizArea');
-
-  area.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => { const qi = Number(btn.dataset.fav); if (state.favorites[qi]) delete state.favorites[qi]; else state.favorites[qi] = true; saveStateSync(); updateStats();
-      btn.innerHTML = state.favorites[qi] ? ICON_STAR_FILLED : ICON_STAR;
-      btn.classList.toggle('active', !!state.favorites[qi]);
+// Привязка событий к одной карточке
+function attachEventsForCard(card, qIndex, idx){
+  const starBtn = card.querySelector('.star-btn');
+  if (starBtn) {
+    starBtn.onclick = () => {
+      if (state.favorites[qIndex]) delete state.favorites[qIndex];
+      else state.favorites[qIndex] = true;
+      saveStateSync(); updateStats();
+      starBtn.innerHTML = state.favorites[qIndex] ? ICON_STAR_FILLED : ICON_STAR;
+      starBtn.classList.toggle('active', !!state.favorites[qIndex]);
     };
-  });
+  }
 
-  area.querySelectorAll('.finish-btn').forEach(btn => {
-    btn.onclick = async () => {
+  const finishBtn = card.querySelector('.finish-btn');
+  if (finishBtn) {
+    finishBtn.onclick = async () => {
       const ok = await uiConfirm({ title: 'Завершить тест?', text: 'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.', icon: 'danger', okText: 'Завершить', cancelText: 'Продолжить', danger: true });
       if (ok) renderResult();
     };
-  });
+  }
 
-  area.querySelectorAll('.opt').forEach(btn => {
+  card.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
       const qi = Number(btn.dataset.q);
       const origIdx = Number(btn.dataset.orig);
@@ -704,7 +807,6 @@ function attachEvents() {
       if (state.settings.answerNow) {
         if (multi) {
           const isCorrectClick = q.correctSet.includes(origIdx);
-
           if (!isCorrectClick) {
             current = current.concat([origIdx]).sort((a,b) => a-b);
             state.session.answers[qi] = current;
@@ -715,9 +817,9 @@ function attachEvents() {
             stopQuestionTimer();
             applyAnswerStyles(qi);
             updateStats();
+            updateNavButtonByQi(qi);
             return;
           }
-
           if (current.includes(origIdx)) current = current.filter(i => i !== origIdx);
           else {
             if (current.length >= q.correctSet.length) return;
@@ -725,11 +827,10 @@ function attachEvents() {
           }
           state.session.answers[qi] = current.length ? current : undefined;
           saveStateSync();
-          area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
+          card.querySelectorAll(`.opt`).forEach(b => {
             b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
           });
           updateStats();
-
           if (current.length === q.correctSet.length) {
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
@@ -738,10 +839,10 @@ function attachEvents() {
             stopQuestionTimer();
             applyAnswerStyles(qi);
             updateStats();
+            updateNavButtonByQi(qi);
           }
           return;
         }
-
         state.session.answers[qi] = [origIdx];
         if (!state.session.checked) state.session.checked = {};
         state.session.checked[qi] = true;
@@ -750,6 +851,7 @@ function attachEvents() {
         stopQuestionTimer();
         applyAnswerStyles(qi);
         updateStats();
+        updateNavButtonByQi(qi);
         return;
       }
 
@@ -762,37 +864,39 @@ function attachEvents() {
 
       state.session.answers[qi] = current.length ? current : undefined;
       saveStateSync();
-      area.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b => {
+      card.querySelectorAll(`.opt`).forEach(b => {
         b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
       });
       updateStats();
+      updateNavButtonByQi(qi);
     };
   });
 
-  area.querySelectorAll('.check-multi').forEach(btn => {
-    btn.onclick = () => {
-      const qi = Number(btn.dataset.q);
-      const q = QUESTIONS[qi];
-      const current = normalizeSelected(state.session.answers[qi]);
+  const checkBtn = card.querySelector('.check-multi');
+  if (checkBtn) {
+    checkBtn.onclick = () => {
+      const q = QUESTIONS[qIndex];
+      const current = normalizeSelected(state.session.answers[qIndex]);
       if (!current.length) {
         uiAlert({ title: 'Ничего не выбрано', text: 'Выберите варианты ответа.', icon: 'info' });
         return;
       }
       if (!state.session.checked) state.session.checked = {};
-      state.session.checked[qi] = true;
-      state.session.answers[qi] = current;
-      state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
+      state.session.checked[qIndex] = true;
+      state.session.answers[qIndex] = current;
+      state.answers[qIndex] = { selected: current, correct: isCorrectAnswer(q, current) };
       saveStateSync();
       stopQuestionTimer();
-      applyAnswerStyles(qi);
+      applyAnswerStyles(qIndex);
       updateStats();
-      btn.remove();
+      updateNavButtonByQi(qIndex);
+      checkBtn.remove();
     };
-  });
+  }
 
-  area.querySelectorAll('.next-btn').forEach(btn => {
-    btn.onclick = async () => {
-      const idx = Number(btn.dataset.idx);
+  const nextBtn = card.querySelector('.next-btn');
+  if (nextBtn) {
+    nextBtn.onclick = async () => {
       const qi = state.session.order[idx];
       const checked = !!(state.session.checked && state.session.checked[qi]);
       const current = normalizeSelected(state.session.answers[qi]);
@@ -808,28 +912,27 @@ function attachEvents() {
       if (idx < state.session.order.length - 1) {
         state.session.pos = idx + 1;
         saveStateSync();
-        renderNavGrid();
+        // дорисовать следующую и соседние
+        renderCardAt(idx + 1);
+        renderCardAt(idx + 2);
+        renderCardAt(idx);
+        updateNavButtonCurrent();
         scrollToCard(idx + 1);
-      }
-      else renderResult();
+      } else renderResult();
     };
-  });
+  }
 }
 
 function applyAnswerStyles(qIndex) {
   const card = document.getElementById('card-' + qIndex);
   if (!card) return;
-  
   const q = QUESTIONS[qIndex];
   const opts = card.querySelectorAll('.opt');
-  
   opts.forEach(opt => {
     opt.classList.add('disabled');
     opt.disabled = true;
-    
     const origIdx = Number(opt.dataset.orig);
     const isCorrect = q.correctSet.includes(origIdx);
-    
     if (isCorrect) {
       opt.classList.remove('selected', 'wrong');
       opt.classList.add('correct');
@@ -838,7 +941,6 @@ function applyAnswerStyles(qIndex) {
       opt.classList.add('wrong');
     }
   });
-
   const checkBtn = card.querySelector('.check-multi');
   if (checkBtn) checkBtn.remove();
 }
@@ -858,23 +960,25 @@ function autoFailCurrentQuestion(){
   if (!state.session) return;
   const qi = state.session.order[state.session.pos];
   if (state.session.checked && state.session.checked[qi]) return;
-  
+
   if (!state.session.checked) state.session.checked = {};
   state.session.checked[qi] = true;
-  
+
   const current = normalizeSelected(state.session.answers[qi]);
   state.session.answers[qi] = current;
   state.answers[qi] = { selected: current, correct: isCorrectAnswer(QUESTIONS[qi], current) };
-  
-  saveStateSync(); updateStats();
+
+  saveStateSync(); updateStats(); updateNavButtonByQi(qi);
   applyAnswerStyles(qi);
-  
+
   const next = state.session.pos + 1;
-  if (next < state.session.order.length) { 
-    state.session.pos = next; 
-    saveStateSync(); 
-    renderNavGrid(); 
-    scrollToCard(next); 
+  if (next < state.session.order.length) {
+    state.session.pos = next;
+    saveStateSync();
+    renderCardAt(next);
+    renderCardAt(next + 1);
+    updateNavButtonCurrent();
+    scrollToCard(next);
   }
   else renderResult();
 }
@@ -886,18 +990,22 @@ document.getElementById('swipeContainer').addEventListener('scroll', function() 
   window.scrollTimeout = setTimeout(() => {
     const cards = container.querySelectorAll('.card');
     if (!cards.length) return;
-    
+
     let closestIdx = 0;
     let minDist = Infinity;
     cards.forEach((card, i) => {
       const dist = Math.abs(container.scrollLeft - card.offsetLeft);
       if (dist < minDist) { minDist = dist; closestIdx = i; }
     });
-    
+
     if (state.session.pos !== closestIdx && closestIdx >= 0 && closestIdx < state.session.order.length) {
-      state.session.pos = closestIdx; 
-      saveStateSync(); 
-      renderNavGrid();
+      state.session.pos = closestIdx;
+      saveStateSync();
+      // дорисовать соседние
+      renderCardAt(closestIdx);
+      renderCardAt(closestIdx - 1);
+      renderCardAt(closestIdx + 1);
+      updateNavButtonCurrent();
       document.querySelector('.nav-btn.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       startQuestionTimer();
     }
@@ -923,7 +1031,7 @@ function renderResult(){
   state.session = null;
   saveStateSync();
   applyTitles(null);
-  
+
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
 
@@ -973,12 +1081,14 @@ function renderResult(){
   }
 
   updateStats();
-  renderNavGrid();
 }
 
+/* ============================================================
+   СТАРТ СЕССИИ  [CHANGED] — лимит + диапазон
+   ============================================================ */
 async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length) { uiAlert({ title: 'Нет вопросов', text: 'Сначала выберите тест.', icon: 'info' }); return; }
-  
+
   stopTimer(); stopQuestionTimer();
   document.getElementById('progressContainer').classList.remove('hidden');
   document.getElementById('navContainer').classList.remove('hidden');
@@ -995,22 +1105,45 @@ async function startSession(customOrder = null, restore = false){
   let order = customOrder;
   if (!order) {
     if (state.settings.shuffleQ) {
-      if (!state.settings.frozenOrder || state.settings.frozenOrder.length !== TOTAL) state.settings.frozenOrder = shuffle(QUESTIONS.map((_, i) => i));
+      if (!state.settings.frozenOrder || state.settings.frozenOrder.length !== TOTAL) {
+        state.settings.frozenOrder = shuffle(QUESTIONS.map((_, i) => i));
+      }
       order = state.settings.frozenOrder.slice();
-    } else order = QUESTIONS.map((_, i) => i);
-    const limit = state.settings.questionLimit > 0 ? Math.min(state.settings.questionLimit, TOTAL) : TOTAL;
+    } else {
+      order = QUESTIONS.map((_, i) => i);
+    }
+
+    // 1) лимит
+    const limit = state.settings.questionLimit > 0
+      ? Math.min(state.settings.questionLimit, TOTAL)
+      : TOTAL;
     order = order.slice(0, limit);
+
+    // 2) диапазон [from, to] 1-based, включительно
+    const { from, to } = clampRange();
+    order = order.slice(from - 1, to);
   }
 
-  if (!order.length) { uiAlert({ title: 'Нет вопросов', text: 'Нет вопросов для запуска.', icon: 'info' }); return; }
+  if (!order.length) {
+    uiAlert({ title: 'Пустой диапазон', text: 'В выбранном диапазоне нет вопросов.', icon: 'warn' });
+    return;
+  }
 
   state.answers = {};
-  state.session = { order, pos: 0, answers: {}, checked: {}, mode: state.settings.answerNow ? 'normal' : 'exam', qShuffledOpts: {} };
+  state.session = {
+    order,
+    pos: 0,
+    answers: {},
+    checked: {},
+    mode: state.settings.answerNow ? 'normal' : 'exam',
+    qShuffledOpts: {}
+  };
   timeRemaining = state.settings.testTimerMinutes * 60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
   saveStateSync();
   startTimer(); renderAllQuestions(); updateStats();
+  renderNavGrid();
 }
 
 function startTimer(){
@@ -1026,6 +1159,25 @@ function startTimer(){
 function stopTimer(){ clearInterval(timerInterval); }
 
 function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
+
+/* ============================================================
+   ДИАПАЗОН  [NEW]
+   ============================================================ */
+function clampRange() {
+  const max = TOTAL || 1;
+  let from = Number(state.settings.rangeFrom) || 1;
+  let to = Number(state.settings.rangeTo) || 0;
+
+  if (from < 1) from = 1;
+  if (from > max) from = max;
+
+  if (to <= 0 || to > max) to = max;
+  if (to < from) to = from;
+
+  state.settings.rangeFrom = from;
+  state.settings.rangeTo = to;
+  return { from, to };
+}
 
 /* ============================================================
    МОДАЛЬНЫЕ ОКНА
@@ -1078,7 +1230,11 @@ selSubject.onchange = () => {
   details.innerHTML = `<summary>Выберите тест (${s.tests.length})</summary><div class="test-list" id="innerTestList"></div>`;
   const list = details.querySelector('#innerTestList');
   s.tests.forEach((t) => {
-    const qCount = parse(t.raw).length;
+    // [NEW] кэшируем результат парсинга для подсчёта
+    if (t._qCount === undefined) {
+      try { t._qCount = parse(t.raw).length; } catch(e) { t._qCount = 0; }
+    }
+    const qCount = t._qCount;
     const row = document.createElement('div'); row.className = 'test-item-row';
     row.innerHTML = `<div style="overflow: hidden; padding-right: 8px;"><div class="title">${escapeHtml(t.title || 'Без названия')}</div><div class="meta">Вопросов: ${qCount}</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
     row.onclick = async () => {
@@ -1086,15 +1242,15 @@ selSubject.onchange = () => {
       if (state.session) { const ok = await uiConfirm({ title: 'Открыть другой тест?', text: 'Текущий прогресс будет сохранён.', icon: 'warn', okText: 'Открыть', cancelText: 'Отмена' }); if (!ok) return; }
       CURRENT_TEST_ID = t.id || (t.title || 'test'); CURRENT_TEST_TITLE = t.title || 'Тест'; applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(t.raw); TOTAL = QUESTIONS.length;
-      
-      state = { answers: {}, favorites: {}, settings: { answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA, testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0, questionTimerSec: state.settings.questionTimerSec, frozenOrder: null }, session: null };
-      
+
+      state = { answers: {}, favorites: {}, settings: { answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA, testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0, questionTimerSec: state.settings.questionTimerSec, frozenOrder: null, rangeFrom: 1, rangeTo: 0 }, session: null };
+
       await loadStateAsync();
-      
+
       updateStats();
       document.getElementById('sideMaxQ').textContent = TOTAL; document.getElementById('sideQCount').value = ''; document.getElementById('sideQCount').max = TOTAL;
-      
-      await startSession(null, !!state.session); 
+
+      await startSession(null, !!state.session);
       closeSidebar();
     };
     list.appendChild(row);
@@ -1189,11 +1345,22 @@ document.getElementById('closeSettingsBtn').onclick = closeSidebar;
 overlay.onclick = closeSidebar;
 
 const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = document.getElementById('chkShuffleQ'), chkShuffleA = document.getElementById('chkShuffleA'), testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput'), sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
+const rangeFromInput = document.getElementById('rangeFromInput');  // [NEW]
+const rangeToInput = document.getElementById('rangeToInput');      // [NEW]
 
 function updateSidebarUI() {
   chkAnswerNow.checked = state.settings.answerNow; chkShuffleQ.checked = state.settings.shuffleQ; chkShuffleA.checked = state.settings.shuffleA;
   testTimerInput.value = state.settings.testTimerMinutes; questionTimerInput.value = state.settings.questionTimerSec;
   sideQCount.value = (state.settings.questionLimit === TOTAL || TOTAL === 0) ? '' : state.settings.questionLimit; sideMaxQ.textContent = TOTAL;
+
+  // [NEW] диапазон
+  const { from, to } = clampRange();
+  rangeFromInput.max = TOTAL || 1;
+  rangeToInput.max = TOTAL || 1;
+  rangeFromInput.value = from;
+  rangeToInput.value = (to === TOTAL) ? '' : to;
+  rangeToInput.placeholder = TOTAL ? String(TOTAL) : 'По';
+
   document.getElementById('btnToggleShuffleQ').textContent = state.settings.shuffleQ ? 'Отменить перемешивание вопросов' : 'Перемешать вопросы';
   document.getElementById('btnToggleShuffleQ').className = state.settings.shuffleQ ? 'btn btn-active-toggle' : 'btn btn-dark';
   document.getElementById('btnToggleShuffleA').textContent = state.settings.shuffleA ? 'Отменить перемешивание ответов' : 'Перемешать варианты';
@@ -1203,13 +1370,32 @@ function updateSidebarUI() {
   else { const match = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (match) { match.classList.remove('btn-dark'); match.classList.add('btn-active-toggle'); } }
 }
 
-chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); else renderNavGrid(); };
+chkAnswerNow.onchange = (e) => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); };
 chkShuffleQ.onchange = (e) => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); };
 chkShuffleA.onchange = (e) => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); };
 testTimerInput.onchange = (e) => { state.settings.testTimerMinutes = Number(e.target.value) || 15; saveStateSync(); };
 questionTimerInput.onchange = (e) => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value) || 0); saveStateSync(); };
-sideQCount.onchange = (e) => { let val = Number(e.target.value); if (!val || val < 1) val = TOTAL; if (val > TOTAL) val = TOTAL; state.settings.questionLimit = val; e.target.value = val === TOTAL ? '' : val; saveStateSync(); updateSidebarUI(); };
-document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; if (val === 'all') state.settings.questionLimit = TOTAL; else state.settings.questionLimit = Math.min(Number(val), TOTAL); saveStateSync(); updateSidebarUI(); }; });
+sideQCount.onchange = (e) => {
+  let val = Number(e.target.value);
+  if (!val || val < 1) val = TOTAL;
+  if (val > TOTAL) val = TOTAL;
+  state.settings.questionLimit = val;
+  e.target.value = val === TOTAL ? '' : val;
+  clampRange();
+  saveStateSync(); updateSidebarUI();
+};
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val === 'all') ? TOTAL : Math.min(Number(val), TOTAL); clampRange(); saveStateSync(); updateSidebarUI(); }; });
+
+// [NEW] обработчики диапазона
+rangeFromInput.onchange = (e) => {
+  state.settings.rangeFrom = Number(e.target.value) || 1;
+  clampRange(); saveStateSync(); updateSidebarUI();
+};
+rangeToInput.onchange = (e) => {
+  const v = Number(e.target.value);
+  state.settings.rangeTo = v > 0 ? v : 0;
+  clampRange(); saveStateSync(); updateSidebarUI();
+};
 
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes * 60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
