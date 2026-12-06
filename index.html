@@ -389,6 +389,7 @@ if (isTelegram) {
    ДАННЫЕ И ПАРСИНГ
    ============================================================ */
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
+let LAST_SESSION_TOTAL = 0; // [NEW] Храним длину завершенной сессии для статистики
 
 function parse(raw){
   const text = Array.isArray(raw) ? raw.join('\n') : String(raw);
@@ -467,6 +468,11 @@ function saveStateSync() {
   }, 150);
 }
 
+function saveStateImmediate() {
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  saveStateLight();
+}
+
 function saveStateLight() {
   try {
     if (!state.session) {
@@ -529,6 +535,12 @@ function saveToCloud() {
     }
     tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(full), () => {});
   } catch(e) {}
+}
+
+function flushSaveNow() {
+  saveStateImmediate();
+  saveSessionMeta();
+  saveToCloud();
 }
 
 async function loadStateAsync() {
@@ -612,15 +624,22 @@ function syncAnswersFromSession(){
   }
 }
 
+// [CHANGED] Логика счетчика
 function updateStats(){
   const answered = Object.keys(state.answers).length;
   let good = 0, bad = 0;
   for (const k in state.answers){ if (state.answers[k].correct) good++; else bad++; }
+  
+  // Если есть активная сессия, берем её длину. Если нет (тест завершен), берем длину последней сессии. Иначе 0.
+  const currentTotal = state.session ? state.session.order.length : LAST_SESSION_TOTAL;
+
   document.getElementById('sAns').textContent = answered;
-  document.getElementById('sTot').textContent = TOTAL;
+  document.getElementById('sTot').textContent = currentTotal; 
   document.getElementById('sGood').textContent = good;
   document.getElementById('sBad').textContent = bad;
-  document.getElementById('progressFill').style.width = (TOTAL ? (answered / TOTAL * 100) : 0) + '%';
+  
+  document.getElementById('progressFill').style.width = (currentTotal ? (answered / currentTotal * 100) : 0) + '%';
+  
   if (state.session) updateNavButtonCurrent();
 }
 
@@ -680,7 +699,6 @@ function renderNavGrid(){
   grid.innerHTML = '';
   grid.appendChild(frag);
 
-  // делегирование кликов — один раз
   if (!grid.dataset.delegated){
     grid.dataset.delegated = '1';
     grid.addEventListener('click', (e) => {
@@ -893,7 +911,7 @@ function attachEventsForCard(card, qIndex, idx){
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
             state.answers[qi] = { selected: current, correct: false };
-            saveStateSync();
+            saveStateImmediate(); // [FIX] Мгновенное сохранение при ответе
             stopQuestionTimer();
             applyAnswerStyles(qi);
             updateStats();
@@ -906,7 +924,7 @@ function attachEventsForCard(card, qIndex, idx){
             current = current.concat([origIdx]).sort((a,b) => a-b);
           }
           state.session.answers[qi] = current.length ? current : undefined;
-          saveStateSync();
+          saveStateImmediate();
           card.querySelectorAll('.opt').forEach(b => {
             b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
           });
@@ -915,7 +933,7 @@ function attachEventsForCard(card, qIndex, idx){
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
             state.answers[qi] = { selected: current, correct: isCorrectAnswer(q, current) };
-            saveStateSync();
+            saveStateImmediate();
             stopQuestionTimer();
             applyAnswerStyles(qi);
             updateStats();
@@ -927,7 +945,7 @@ function attachEventsForCard(card, qIndex, idx){
         if (!state.session.checked) state.session.checked = {};
         state.session.checked[qi] = true;
         state.answers[qi] = { selected: [origIdx], correct: isCorrectAnswer(q, [origIdx]) };
-        saveStateSync();
+        saveStateImmediate(); // [FIX] Мгновенное сохранение
         stopQuestionTimer();
         applyAnswerStyles(qi);
         updateStats();
@@ -942,7 +960,7 @@ function attachEventsForCard(card, qIndex, idx){
         current = [origIdx];
       }
       state.session.answers[qi] = current.length ? current : undefined;
-      saveStateSync();
+      saveStateImmediate(); // [FIX]
       card.querySelectorAll('.opt').forEach(b => {
         b.classList.toggle('selected', current.includes(Number(b.dataset.orig)));
       });
@@ -964,7 +982,7 @@ function attachEventsForCard(card, qIndex, idx){
       state.session.checked[qIndex] = true;
       state.session.answers[qIndex] = current;
       state.answers[qIndex] = { selected: current, correct: isCorrectAnswer(q, current) };
-      saveStateSync();
+      saveStateImmediate(); // [FIX]
       stopQuestionTimer();
       applyAnswerStyles(qIndex);
       updateStats();
@@ -1061,7 +1079,6 @@ function autoFailCurrentQuestion(){
   else renderResult();
 }
 
-/* Scroll-listener с доснапом */
 document.getElementById('swipeContainer').addEventListener('scroll', function() {
   if (!state.session || isProgrammaticScroll) return;
   const container = this;
@@ -1088,7 +1105,6 @@ document.getElementById('swipeContainer').addEventListener('scroll', function() 
       startQuestionTimer();
     }
 
-    // доснап, если остановились между карточками
     const target = cards[closestIdx];
     if (target && Math.abs(container.scrollLeft - target.offsetLeft) > 4) {
       isProgrammaticScroll = true;
@@ -1111,10 +1127,13 @@ function renderResult(){
   });
 
   const total = state.session.order.length;
+  LAST_SESSION_TOTAL = total; // [FIX] Запоминаем длину сессии для счетчика
+  
   const pct = total ? Math.round(good / total * 100) : 0;
   const grade = pct >= 90 ? '5' : pct >= 75 ? '4' : pct >= 60 ? '3' : '2';
   const finishedSession = state.session;
   state.session = null;
+  
   saveStateSync();
   saveToCloud();
   applyTitles(null);
@@ -1171,9 +1190,6 @@ function renderResult(){
   updateStats();
 }
 
-/* ============================================================
-   СТАРТ СЕССИИ
-   ============================================================ */
 async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length) { uiAlert({ title: 'Нет вопросов', text: 'Сначала выберите тест.', icon: 'info' }); return; }
 
@@ -1215,6 +1231,7 @@ async function startSession(customOrder = null, restore = false){
   }
 
   state.answers = {};
+  LAST_SESSION_TOTAL = 0; // Сбрасываем при старте
   state.session = {
     order,
     pos: 0,
@@ -1227,7 +1244,7 @@ async function startSession(customOrder = null, restore = false){
   timeRemaining = state.settings.testTimerMinutes * 60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
-  saveStateSync();
+  saveStateImmediate();
   saveSessionMeta();
   startTimer(); renderAllQuestions(); updateStats(); renderNavGrid();
 }
@@ -1246,9 +1263,6 @@ function stopTimer(){ clearInterval(timerInterval); }
 
 function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
 
-/* ============================================================
-   ДИАПАЗОН
-   ============================================================ */
 function clampRange() {
   const max = TOTAL || 1;
   let from = Number(state.settings.rangeFrom) || 1;
@@ -1262,9 +1276,6 @@ function clampRange() {
   return { from, to };
 }
 
-/* ============================================================
-   МОДАЛЬНЫЕ ОКНА
-   ============================================================ */
 const ICON_INFO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
 const ICON_QUESTION = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
 const ICON_WARN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
@@ -1290,9 +1301,6 @@ function uiAlert(opts){ return uiConfirm({ okText: 'OK', cancelText: null, icon:
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('uiModal').classList.contains('show')) _closeModal(false); });
 document.getElementById('uiModal').addEventListener('click', e => { if (e.target.id === 'uiModal') _closeModal(false); });
 
-/* ============================================================
-   НАВИГАЦИЯ
-   ============================================================ */
 const selUniversity = document.getElementById('selUniversity'), selFaculty = document.getElementById('selFaculty'), selCourse = document.getElementById('selCourse'), selSubject = document.getElementById('selSubject');
 const navLoading = document.getElementById('navLoading'), navError = document.getElementById('navError'), navRetryBtn = document.getElementById('navRetryBtn'), navSelectors = document.getElementById('navSelectors'), navEmpty = document.getElementById('navEmpty'), testListContainer = document.getElementById('testListContainer');
 
@@ -1337,6 +1345,7 @@ selSubject.onchange = () => {
       };
 
       await loadStateAsync();
+      LAST_SESSION_TOTAL = 0;
 
       updateStats();
       document.getElementById('sideMaxQ').textContent = TOTAL;
@@ -1364,9 +1373,6 @@ async function loadAndRenderHierarchy(){
 }
 navRetryBtn.onclick = () => loadAndRenderHierarchy();
 
-/* ============================================================
-   ВОССТАНОВЛЕНИЕ ПОСЛЕДНЕЙ СЕССИИ
-   ============================================================ */
 async function restoreLastSession() {
   try {
     const lastRaw = localStorage.getItem(LAST_TEST_KEY);
@@ -1436,15 +1442,12 @@ async function restoreLastSession() {
   }
 }
 
-/* ============================================================
-   UI EVENTS
-   ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
 function openSidebar() { overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); if (tg?.BackButton) tg.BackButton.show(); }
 function closeSidebar() {
   overlay.classList.remove('show'); sidebar.classList.remove('show');
   if (tg?.BackButton) tg.BackButton.hide();
-  if (state.session) { saveStateSync(); saveSessionMeta(); }
+  if (state.session) { saveStateImmediate(); saveSessionMeta(); }
 }
 
 document.getElementById('openSettingsBtn').onclick = openSidebar;
@@ -1539,9 +1542,9 @@ document.getElementById('btnOnlyFav').onclick = async () => { const favs = Objec
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session) { await uiAlert({ title: 'Нет теста', text: 'Сначала откройте тест.', icon: 'info' }); return; } const ok = await uiConfirm({ title: 'Завершить досрочно?', text: 'Неотвеченные вопросы будут засчитаны как пропущенные.', icon: 'danger', okText: 'Завершить', cancelText: 'Отмена', danger: true }); if (ok) { closeSidebar(); renderResult(); } };
 document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title: 'Очистить избранное?', text: 'Все вопросы будут удалены из избранного.', icon: 'warn', okText: 'Очистить', cancelText: 'Отмена' }); if (ok) { state.favorites = {}; saveStateSync(); updateStats(); closeSidebar(); } };
 
-window.addEventListener('pagehide', saveToCloud);
+window.addEventListener('pagehide', flushSaveNow);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') saveToCloud();
+  if (document.visibilityState === 'hidden') flushSaveNow();
 });
 
 (async function init() {
