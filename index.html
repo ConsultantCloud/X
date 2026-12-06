@@ -659,7 +659,7 @@ function renderNavGrid(){
   const total = state.session.order.length;
   const pos = state.session.pos;
 
-  // Если мы вручную прыгнули за пределы текущего окна, сдвигаем его к текущей позиции
+  // Если мы вышли за пределы текущего окна, пересчитываем начало окна
   if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
     navWindowStart = Math.floor(pos / NAV_WINDOW) * NAV_WINDOW;
   }
@@ -700,11 +700,11 @@ function renderNavGrid(){
       const i = Number(btn.dataset.idx);
       if (!Number.isFinite(i)) return;
       
-      // ТУТ ИЗМЕНЕНИЕ: Мы НЕ вызываем renderNavGrid, чтобы окно не сдвигалось.
+      // НЕ ВЫЗЫВАЕМ renderNavGrid здесь, чтобы окно не сдвигалось при клике
       state.session.pos = i;
       saveStateSync();
-      updateNavButtonCurrent(); // Просто подсвечиваем новую кнопку
-      scrollToCard(i);          // Показываем карточку
+      updateNavButtonCurrent(); 
+      scrollToCard(i); 
     });
   }
 }
@@ -714,7 +714,7 @@ function maybeRerenderNav(){
   
   const pos = state.session.pos;
   
-  // Сдвигаем окно только если вышли за пределы (например, нажали "Вперёд")
+  // Сдвигаем окно только если вышли за его пределы (например, нажали "Вперёд" в конце страницы)
   if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
     renderNavGrid(); 
   } else {
@@ -1286,8 +1286,24 @@ selSubject.onchange = () => {
     row.innerHTML = `<div style="overflow: hidden; padding-right: 8px;"><div class="title">${escapeHtml(t.title || 'Без названия')}</div><div class="meta">Вопросов: ${qCount}</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
     row.onclick = async () => {
       if (qCount === 0) { await uiAlert({ title: 'Пусто', text: 'В этом тесте нет вопросов.', icon: 'warn' }); return; }
-      if (state.session) { const ok = await uiConfirm({ title: 'Открыть другой тест?', text: 'Текущий прогресс будет сохранён.', icon: 'warn', okText: 'Открыть', cancelText: 'Отмена' }); if (!ok) return; }
-      CURRENT_TEST_ID = t.id || (t.title || 'test'); CURRENT_TEST_TITLE = t.title || 'Тест'; applyTitles(CURRENT_TEST_TITLE);
+      
+      const isSameTest = (CURRENT_TEST_ID === (t.id || (t.title || 'test')));
+      const confirmText = isSameTest ? 'Начать тест заново? (Прогресс сбросится)' : 'Открыть другой тест?';
+      
+      if (state.session || isSameTest) { 
+        const ok = await uiConfirm({ title: confirmText, text: 'Текущий прогресс будет сохранён.', icon: 'warn', okText: 'Начать', cancelText: 'Отмена' }); 
+        if (!ok) return; 
+      }
+
+      // Очищаем старое сохранение для этого теста, чтобы ответы не подтянулись
+      const testIdToLoad = t.id || (t.title || 'test');
+      localStorage.removeItem(SESSION_PREFIX + testIdToLoad);
+      localStorage.removeItem(SESSION_PREFIX + testIdToLoad + META_SUFFIX);
+      if (tg && tg.CloudStorage) tg.CloudStorage.removeItem(SESSION_PREFIX + testIdToLoad, () => {});
+
+      CURRENT_TEST_ID = testIdToLoad; 
+      CURRENT_TEST_TITLE = t.title || 'Тест'; 
+      applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(t.raw); TOTAL = QUESTIONS.length;
 
       state = {
@@ -1301,15 +1317,13 @@ selSubject.onchange = () => {
         session: null
       };
 
-      await loadStateAsync();
       LAST_SESSION_TOTAL = 0;
-
       updateStats();
       document.getElementById('sideMaxQ').textContent = TOTAL;
       document.getElementById('sideQCount').value = '';
       document.getElementById('sideQCount').max = TOTAL;
 
-      await startSession(null, !!state.session);
+      await startSession(); // startSession без restore создаст новую сессию
       closeSidebar();
     };
     list.appendChild(row);
