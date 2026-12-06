@@ -52,15 +52,7 @@
   .nav-btn.bad{background:rgba(231,76,60,0.2); border-color:var(--bad); color:var(--bad)}
   .nav-btn.white-passed{background:rgba(255,255,255,0.15); border-color:var(--text); color:var(--text)}
 
-  .swipe-container { 
-    display: flex; 
-    overflow: hidden; 
-    width: 100%; 
-    border-radius: 12px; 
-    flex: 1; 
-    padding: 0; 
-    position: relative;
-  }
+  .swipe-container { display: flex; overflow: hidden; width: 100%; border-radius: 12px; flex: 1; padding: 0; position: relative; }
 
   .card{
     flex: 0 0 100%;
@@ -70,7 +62,7 @@
     contain: layout style paint;
     content-visibility: auto;
     contain-intrinsic-size: 100% 600px;
-    display: none; /* Скрываем по умолчанию */
+    display: none; 
   }
   .q-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px; gap: 10px;}
   .q-titles{display: flex; flex-direction: column; gap: 4px; flex:1; min-width:0;}
@@ -667,6 +659,7 @@ function renderNavGrid(){
   const total = state.session.order.length;
   const pos = state.session.pos;
 
+  // Если мы вручную прыгнули за пределы текущего окна, сдвигаем его к текущей позиции
   if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
     navWindowStart = Math.floor(pos / NAV_WINDOW) * NAV_WINDOW;
   }
@@ -707,10 +700,11 @@ function renderNavGrid(){
       const i = Number(btn.dataset.idx);
       if (!Number.isFinite(i)) return;
       
+      // ТУТ ИЗМЕНЕНИЕ: Мы НЕ вызываем renderNavGrid, чтобы окно не сдвигалось.
       state.session.pos = i;
       saveStateSync();
-      updateNavButtonCurrent(); 
-      scrollToCard(i); 
+      updateNavButtonCurrent(); // Просто подсвечиваем новую кнопку
+      scrollToCard(i);          // Показываем карточку
     });
   }
 }
@@ -720,6 +714,7 @@ function maybeRerenderNav(){
   
   const pos = state.session.pos;
   
+  // Сдвигаем окно только если вышли за пределы (например, нажали "Вперёд")
   if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
     renderNavGrid(); 
   } else {
@@ -765,17 +760,14 @@ function scrollToCard(idx){
   const container = document.getElementById('swipeContainer');
   const cards = container.querySelectorAll('.card');
   
-  // Скрываем все карточки
   cards.forEach(c => c.style.display = 'none');
   
-  // Показываем только нужную
   const target = cards[idx];
   if (target) {
     target.style.display = 'block';
     target.scrollTop = 0; 
   }
 
-  // Подгружаем контент для текущей и соседних
   renderCardAt(idx);
   renderCardAt(idx - 1);
   renderCardAt(idx + 1);
@@ -862,7 +854,7 @@ function renderAllQuestions(){
   renderCardAt(state.session.pos - 1);
   renderCardAt(state.session.pos + 1);
   
-  scrollToCard(state.session.pos); // Принудительно показываем текущую карточку
+  scrollToCard(state.session.pos);
 
   startQuestionTimer();
 }
