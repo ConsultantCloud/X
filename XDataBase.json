@@ -1,11 +1,6 @@
 {
   "siteTitle": "Consultantᵝ",
-  "universities": [
-    {
-      "name": "АНО ВО «Научно-клинический центр имени Башларова»",
-      "faculties": []
-    }
-  ],
+  "universities": [],
   "repos": [
     {
       "repo": "ConsultantCloud/a44ef07d39",
