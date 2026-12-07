@@ -60,6 +60,13 @@
       "parts": null,
       "title": "Экзамен: Зимняя сессия (2026) (копия)",
       "questionCount": 1559
+    },
+    "test-mxdt9xpf-nz4j": {
+      "repo": "ConsultantCloud/4953333b46",
+      "file": "4fcec9fdc36f.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026 (копия)",
+      "questionCount": 150
     }
   },
   "next": null
