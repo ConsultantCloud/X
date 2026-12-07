@@ -16,7 +16,7 @@
                 },
                 {
                   "name": "Философия",
-                  "testIds": []
+                  "testIds": ["test-mxdq6e28-azj1ue"]
                 }
               ]
             }
@@ -28,18 +28,14 @@
   "repos": [
     {
       "repo": "ConsultantCloud/a44ef07d39",
-      "groups": [
-        "f525c8ffc6.json"
-      ]
+      "groups": ["f525c8ffc6.json"]
     }
   ],
   "tests": {
     "test-mxdq6e28-azj1ue": {
       "repo": "ConsultantCloud/a44ef07d39",
       "file": "8c7b45cd15bdp1.json",
-      "parts": [
-        "8c7b45cd15bdp1.json"
-      ],
+      "parts": ["8c7b45cd15bdp1.json"],
       "title": "Философия",
       "questionCount": 1559
     }
