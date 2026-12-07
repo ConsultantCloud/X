@@ -6,7 +6,12 @@
       "faculties": [
         {
           "name": "Стоматологический",
-          "courses": []
+          "courses": [
+            {
+              "name": "3 Курс",
+              "subjects": []
+            }
+          ]
         }
       ]
     }
