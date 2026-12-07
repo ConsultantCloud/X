@@ -33,7 +33,8 @@
     {
       "repo": "ConsultantCloud/4953333b46",
       "groups": [
-        "b89b81dbfc.json"
+        "b89b81dbfc.json",
+        "237630e35e.json"
       ]
     }
   ],
@@ -78,6 +79,13 @@
     "test-mxdtb5sm-i8et": {
       "repo": "ConsultantCloud/4953333b46",
       "file": "3b4c3ab1f1a3.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026 (копия)",
+      "questionCount": 150
+    },
+    "test-mxdtm5en-it79rs8pn0": {
+      "repo": "ConsultantCloud/4953333b46",
+      "file": "11029107afb1.json",
       "parts": null,
       "title": "Аттестация 26.11.2026 (копия)",
       "questionCount": 150
