@@ -13,8 +13,7 @@
                 {
                   "name": "Иммунология",
                   "testIds": [
-                    "test-mxdsejew-qylm",
-                    "test-mxdtz4j3-71jorlcfrx"
+                    "test-mxdsejew-qylm"
                   ]
                 },
                 {
@@ -101,13 +100,6 @@
     "test-mxdto8mk-x61om4uj9v": {
       "repo": "ConsultantCloud/4953333b46",
       "file": "97eb053d3baa.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdtz4j3-71jorlcfrx": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "79114ff5d2bf.json",
       "parts": null,
       "title": "Аттестация 26.11.2026 (копия)",
       "questionCount": 150
