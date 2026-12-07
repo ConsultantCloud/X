@@ -13,7 +13,8 @@
                 {
                   "name": "Иммунология",
                   "testIds": [
-                    "test-mxdsejew-qylm"
+                    "test-mxdsejew-qylm",
+                    "test-mxdsh8lq-k6re"
                   ]
                 },
                 {
@@ -42,6 +43,15 @@
       "parts": null,
       "title": "Аттестация 26.11.2026",
       "questionCount": 150
+    },
+    "test-mxdsh8lq-k6re": {
+      "repo": "ConsultantCloud/4953333b46",
+      "file": "d976fe5de81fp1.json",
+      "parts": [
+        "d976fe5de81fp1.json"
+      ],
+      "title": "Экзамен: Зимняя сессия (2026)",
+      "questionCount": 1559
     }
   },
   "next": null
