@@ -581,6 +581,7 @@ let state = {
 
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
 let navWindowStart = 0;
+let navWindowEnd = 0;
 
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
@@ -655,17 +656,32 @@ function updateNavButtonByQi(qIndex){
 function renderNavGrid(){
   const grid = document.getElementById('navGrid');
   if (!grid || !state.session) { if (grid) grid.innerHTML = ''; return; }
-  
+
   const total = state.session.order.length;
   const pos = state.session.pos;
 
-  // Если мы вышли за пределы текущего окна, пересчитываем начало окна
-  if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
-    navWindowStart = Math.floor(pos / NAV_WINDOW) * NAV_WINDOW;
+  // Первый рендер — инициализируем окно вокруг текущей позиции
+  if (navWindowEnd === 0 && navWindowStart === 0) {
+    navWindowStart = 0;
+    navWindowEnd = Math.min(total, NAV_WINDOW);
   }
 
+  // Расширяем окно вперёд, если текущая позиция вышла за конец
+  while (pos >= navWindowEnd && navWindowEnd < total) {
+    navWindowEnd = Math.min(total, navWindowEnd + NAV_WINDOW);
+  }
+
+  // Расширяем окно назад, если текущая позиция левее начала (например, после restore)
+  while (pos < navWindowStart && navWindowStart > 0) {
+    navWindowStart = Math.max(0, navWindowStart - NAV_WINDOW);
+  }
+
+  // Страховка: окно должно покрывать текущую позицию
+  if (pos < navWindowStart) navWindowStart = Math.max(0, Math.floor(pos / NAV_WINDOW) * NAV_WINDOW);
+  if (pos >= navWindowEnd) navWindowEnd = Math.min(total, Math.ceil((pos + 1) / NAV_WINDOW) * NAV_WINDOW);
+
   const start = navWindowStart;
-  const end = Math.min(total, start + NAV_WINDOW);
+  const end = navWindowEnd;
 
   const frag = document.createDocumentFragment();
   for (let i = start; i < end; i++){
@@ -674,9 +690,9 @@ function renderNavGrid(){
     btn.className = 'nav-btn';
     btn.dataset.qi = qIndex;
     btn.dataset.idx = i;
-    
+
     if (i === pos) btn.classList.add('active');
-    
+
     btn.textContent = qIndex + 1;
 
     const ans = state.session.answers[qIndex];
@@ -691,7 +707,7 @@ function renderNavGrid(){
   }
   grid.innerHTML = '';
   grid.appendChild(frag);
-  
+
   if (!grid.dataset.delegated){
     grid.dataset.delegated = '1';
     grid.addEventListener('click', (e) => {
@@ -699,28 +715,69 @@ function renderNavGrid(){
       if (!btn || !state.session) return;
       const i = Number(btn.dataset.idx);
       if (!Number.isFinite(i)) return;
-      
-      // НЕ ВЫЗЫВАЕМ renderNavGrid здесь, чтобы окно не сдвигалось при клике
+
       state.session.pos = i;
       saveStateSync();
-      updateNavButtonCurrent(); 
-      scrollToCard(i); 
+      updateNavButtonCurrent();
+      scrollToCard(i);
     });
   }
 }
 
 function maybeRerenderNav(){
   if (!state.session) return;
-  
+
   const pos = state.session.pos;
-  
-  // Сдвигаем окно только если вышли за его пределы (например, нажали "Вперёд" в конце страницы)
-  if (pos < navWindowStart || pos >= navWindowStart + NAV_WINDOW) {
-    renderNavGrid(); 
+  const total = state.session.order.length;
+
+  // Если текущая позиция вне отрисованного окна — расширяем и перерисовываем
+  if (pos < navWindowStart || pos >= navWindowEnd) {
+    renderNavGrid();
   } else {
     updateNavButtonCurrent();
   }
 }
+
+// Ленивая дорисовка при горизонтальной прокрутке навигации
+(function setupNavScroll(){
+  const container = document.getElementById('navContainer');
+  if (!container) return;
+
+  let scrollLock = false;
+
+  container.addEventListener('scroll', () => {
+    if (!state.session || scrollLock) return;
+    const total = state.session.order.length;
+
+    // Доскроллили вправо к концу — дорисовываем вперёд
+    if (container.scrollLeft + container.clientWidth >= container.scrollWidth - 4) {
+      if (navWindowEnd < total) {
+        scrollLock = true;
+        const prevWidth = container.scrollWidth;
+        navWindowEnd = Math.min(total, navWindowEnd + NAV_WINDOW);
+        renderNavGrid();
+        // сохраняем позицию прокрутки относительно, чтобы не «прыгало»
+        container.scrollLeft = container.scrollWidth - prevWidth + container.scrollLeft;
+        requestAnimationFrame(() => { scrollLock = false; });
+      }
+    }
+
+    // Доскроллили влево к началу — дорисовываем назад
+    if (container.scrollLeft <= 4) {
+      if (navWindowStart > 0) {
+        scrollLock = true;
+        const prevWidth = container.scrollWidth;
+        const prevStart = navWindowStart;
+        navWindowStart = Math.max(0, navWindowStart - NAV_WINDOW);
+        const addedCount = prevStart - navWindowStart;
+        renderNavGrid();
+        // Компенсируем добавленную ширину, чтобы визуально остаться на месте
+        container.scrollLeft = (addedCount * (32 + 4)) + container.scrollLeft;
+        requestAnimationFrame(() => { scrollLock = false; });
+      }
+    }
+  }, { passive: true });
+})();
 
 function buildCardShell(qIndex){
   const card = document.createElement('div');
@@ -1157,6 +1214,8 @@ async function startSession(customOrder = null, restore = false){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining <= 60);
     if (timeRemaining > 0) startTimer();
+    navWindowStart = 0;
+    navWindowEnd = 0;
     renderAllQuestions(); updateStats(); renderNavGrid();
     return;
   }
@@ -1187,7 +1246,8 @@ async function startSession(customOrder = null, restore = false){
 
   state.answers = {};
   LAST_SESSION_TOTAL = 0; 
-  navWindowStart = 0; 
+  navWindowStart = 0;
+  navWindowEnd = 0;
   
   state.session = {
     order,
@@ -1295,7 +1355,6 @@ selSubject.onchange = () => {
         if (!ok) return; 
       }
 
-      // Очищаем старое сохранение для этого теста, чтобы ответы не подтянулись
       const testIdToLoad = t.id || (t.title || 'test');
       localStorage.removeItem(SESSION_PREFIX + testIdToLoad);
       localStorage.removeItem(SESSION_PREFIX + testIdToLoad + META_SUFFIX);
@@ -1323,7 +1382,7 @@ selSubject.onchange = () => {
       document.getElementById('sideQCount').value = '';
       document.getElementById('sideQCount').max = TOTAL;
 
-      await startSession(); // startSession без restore создаст новую сессию
+      await startSession();
       closeSidebar();
     };
     list.appendChild(row);
