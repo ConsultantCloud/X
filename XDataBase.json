@@ -1,65 +1,8 @@
 {
   "siteTitle": "Consultantᵝ",
   "universities": [],
-  "repos": [
-    {
-      "repo": "ConsultantCloud/4953333b46",
-      "groups": [
-        "b89b81dbfc.json",
-        "237630e35e.json"
-      ]
-    }
-  ],
-  "tests": {
-    "test-mxdt9af6-cdxa": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "eeae9da6cc16.json",
-      "parts": null,
-      "title": "Экзамен: Зимняя сессия (2026) (копия)",
-      "questionCount": 1559
-    },
-    "test-mxdt9xpf-nz4j": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "4fcec9fdc36f.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdta3w9-9jro": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "41ef1d0df78e.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdtb5sm-i8et": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "3b4c3ab1f1a3.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdtm5en-it79rs8pn0": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "11029107afb1.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdtmr7e-rwu9rpc9p4": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "5b4563711465.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    },
-    "test-mxdto8mk-x61om4uj9v": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "97eb053d3baa.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026 (копия)",
-      "questionCount": 150
-    }
-  },
+  "repos": [],
+  "tests": {},
+  "chainRepo": null,
   "next": null
 }
