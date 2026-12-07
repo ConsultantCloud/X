@@ -12,7 +12,9 @@
               "subjects": [
                 {
                   "name": "Иммунология",
-                  "testIds": []
+                  "testIds": [
+                    "test-mxdsejew-qylm"
+                  ]
                 }
               ]
             }
@@ -21,7 +23,22 @@
       ]
     }
   ],
-  "repos": [],
-  "tests": {},
+  "repos": [
+    {
+      "repo": "ConsultantCloud/4953333b46",
+      "groups": [
+        "b89b81dbfc.json"
+      ]
+    }
+  ],
+  "tests": {
+    "test-mxdsejew-qylm": {
+      "repo": "ConsultantCloud/4953333b46",
+      "file": "0f379ecd6c63.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026",
+      "questionCount": 150
+    }
+  },
   "next": null
 }
