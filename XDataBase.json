@@ -12,11 +12,15 @@
               "subjects": [
                 {
                   "name": "Иммунология",
-                  "testIds": []
+                  "testIds": [
+                    "test-mxdquot0-sgrmix"
+                  ]
                 },
                 {
                   "name": "Философия",
-                  "testIds": ["test-mxdq6e28-azj1ue"]
+                  "testIds": [
+                    "test-mxdq6e28-azj1ue"
+                  ]
                 }
               ]
             }
@@ -28,16 +32,27 @@
   "repos": [
     {
       "repo": "ConsultantCloud/a44ef07d39",
-      "groups": ["f525c8ffc6.json"]
+      "groups": [
+        "f525c8ffc6.json"
+      ]
     }
   ],
   "tests": {
     "test-mxdq6e28-azj1ue": {
       "repo": "ConsultantCloud/a44ef07d39",
       "file": "8c7b45cd15bdp1.json",
-      "parts": ["8c7b45cd15bdp1.json"],
+      "parts": [
+        "8c7b45cd15bdp1.json"
+      ],
       "title": "Философия",
       "questionCount": 1559
+    },
+    "test-mxdquot0-sgrmix": {
+      "repo": "ConsultantCloud/a44ef07d39",
+      "file": "f15740fef748.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026",
+      "questionCount": 150
     }
   },
   "next": null
