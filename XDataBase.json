@@ -12,9 +12,7 @@
               "subjects": [
                 {
                   "name": "Философия",
-                  "testIds": [
-                    "test-mxduwrg9-ciq8twnfib"
-                  ]
+                  "testIds": []
                 }
               ]
             }
@@ -26,19 +24,9 @@
   "repos": [
     {
       "repo": "ConsultantCloud/31d2156b6b",
-      "groups": [
-        "296aca5f15.json"
-      ]
+      "groups": []
     }
   ],
-  "tests": {
-    "test-mxduwrg9-ciq8twnfib": {
-      "repo": "ConsultantCloud/31d2156b6b",
-      "file": "d087661eea47p1.json",
-      "parts": null,
-      "title": "Экзамен: Зимняя сессия (2026)",
-      "questionCount": 1559
-    }
-  },
+  "tests": {},
   "next": null
 }
