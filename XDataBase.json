@@ -3,30 +3,7 @@
   "universities": [
     {
       "name": "АНО ВО «Научно-клинический центр имени Башларова»",
-      "faculties": [
-        {
-          "name": "Стоматология",
-          "courses": [
-            {
-              "name": "3",
-              "subjects": [
-                {
-                  "name": "Иммунология",
-                  "testIds": [
-                    "test-mxdquot0-sgrmix"
-                  ]
-                },
-                {
-                  "name": "Философия",
-                  "testIds": [
-                    "test-mxdq6e28-azj1ue"
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
+      "faculties": []
     }
   ],
   "repos": [
@@ -38,22 +15,6 @@
     }
   ],
   "tests": {
-    "test-mxdq6e28-azj1ue": {
-      "repo": "ConsultantCloud/a44ef07d39",
-      "file": "8c7b45cd15bdp1.json",
-      "parts": [
-        "8c7b45cd15bdp1.json"
-      ],
-      "title": "Философия",
-      "questionCount": 1559
-    },
-    "test-mxdquot0-sgrmix": {
-      "repo": "ConsultantCloud/a44ef07d39",
-      "file": "f15740fef748.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026",
-      "questionCount": 150
-    },
     "test-mxdqwv8a-zw62xh": {
       "repo": "ConsultantCloud/a44ef07d39",
       "file": "c495d608f63c.json",
