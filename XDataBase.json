@@ -12,9 +12,7 @@
               "subjects": [
                 {
                   "name": "Иммунология",
-                  "testIds": [
-                    "test-mxdsejew-qylm"
-                  ]
+                  "testIds": []
                 },
                 {
                   "name": "Философия",
@@ -39,13 +37,6 @@
     }
   ],
   "tests": {
-    "test-mxdsejew-qylm": {
-      "repo": "ConsultantCloud/4953333b46",
-      "file": "0f379ecd6c63.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026",
-      "questionCount": 150
-    },
     "test-mxdsqei3-9dp3": {
       "repo": "ConsultantCloud/4953333b46",
       "file": "616a44e49353p1.json",
