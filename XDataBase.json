@@ -16,9 +16,7 @@
                 },
                 {
                   "name": "Иммунология",
-                  "testIds": [
-                    "test-mxejtm9u-5kl03u0jjb"
-                  ]
+                  "testIds": []
                 }
               ]
             }
@@ -41,9 +39,7 @@
                 },
                 {
                   "name": "Иммунология",
-                  "testIds": [
-                    "test-mxejtm9u-5kl03u0jjb"
-                  ]
+                  "testIds": []
                 }
               ]
             }
@@ -55,19 +51,9 @@
   "repos": [
     {
       "repo": "ConsultantCloud/31d2156b6b",
-      "groups": [
-        "ef4045366f.json"
-      ]
+      "groups": []
     }
   ],
-  "tests": {
-    "test-mxejtm9u-5kl03u0jjb": {
-      "repo": "ConsultantCloud/31d2156b6b",
-      "file": "2ae83b3fc5ac.json",
-      "parts": null,
-      "title": "Аттестация 26.11.2026",
-      "questionCount": 150
-    }
-  },
+  "tests": {},
   "next": null
 }
