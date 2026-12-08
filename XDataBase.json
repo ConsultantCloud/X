@@ -12,7 +12,9 @@
               "subjects": [
                 {
                   "name": "Философия",
-                  "testIds": []
+                  "testIds": [
+                    "test-mxejuspu-e55gc4w0wf"
+                  ]
                 },
                 {
                   "name": "Иммунология",
@@ -42,6 +44,13 @@
       "parts": null,
       "title": "Аттестация 26.11.2026",
       "questionCount": 150
+    },
+    "test-mxejuspu-e55gc4w0wf": {
+      "repo": "ConsultantCloud/31d2156b6b",
+      "file": "06f5db825742p1.json",
+      "parts": null,
+      "title": "Философия: Зимняя сессия 2026",
+      "questionCount": 1559
     }
   },
   "next": null
