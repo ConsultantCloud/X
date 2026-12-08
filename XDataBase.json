@@ -16,7 +16,9 @@
                 },
                 {
                   "name": "Иммунология",
-                  "testIds": []
+                  "testIds": [
+                    "t-mxez9gql-8xmb67ucvj"
+                  ]
                 }
               ]
             }
@@ -28,9 +30,20 @@
   "repos": [
     {
       "repo": "ConsultantCloud/31d2156b6b",
-      "groups": []
+      "groups": [
+        "e377d506fe.json"
+      ]
     }
   ],
-  "tests": {},
+  "tests": {
+    "t-mxez9gql-8xmb67ucvj": {
+      "repo": "ConsultantCloud/31d2156b6b",
+      "file": "65b157a04dbf.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026",
+      "questionCount": 150,
+      "bytes": 96437
+    }
+  },
   "next": null
 }
