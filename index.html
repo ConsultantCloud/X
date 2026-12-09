@@ -1255,3 +1255,915 @@ function attachEventsForCard(card, qIndex, idx){
       card.querySelectorAll('.opt').forEach(b => b.classList.toggle('selected', current.includes(Number(b.dataset.orig))));
       updateStats(); updateNavButtonByQi(qi);
     };
+  });
+  const checkBtn = card.querySelector('.check-multi');
+  if (checkBtn) checkBtn.onclick = () => {
+    const q = QUESTIONS[qIndex], current = normalizeSelected(state.session.answers[qIndex]);
+    if (!current.length){ uiAlert({ title:'Ничего не выбрано', text:'Выберите варианты ответа.', icon:'info' }); return; }
+    if (!state.session.checked) state.session.checked = {};
+    state.session.checked[qIndex] = true;
+    const ok = isCorrectAnswer(q, current);
+    saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qIndex); updateStats(); updateNavButtonByQi(qIndex);
+    haptic('notify', ok ? 'success' : 'error');
+    updateErrorBank(qIndex, ok); syncAllToCloud();
+    checkBtn.remove();
+  };
+  const nextBtn = card.querySelector('.next-btn');
+  if (nextBtn) nextBtn.onclick = async () => {
+    const qi = state.session.order[idx];
+    const checked = !!state.session.checked?.[qi];
+    const current = normalizeSelected(state.session.answers[qi]);
+    if (!state.settings.answerNow && !checked && current.length > 0){
+      const ok = await uiConfirm({ title:'Проверить ответ?', text:'Вы выбрали варианты, но не проверили их. Проверить сейчас?', icon:'question', okText:'Проверить', cancelText:'Пропустить' });
+      if (ok){ document.querySelector(`.check-multi[data-q="${qi}"]`)?.click(); return; }
+    }
+    if (idx < state.session.order.length-1){
+      state.session.pos = idx+1; saveStateSync();
+      ensureChunkAround(idx+1); renderCardAt(idx+1); renderCardAt(idx+2); renderCardAt(idx);
+      maybeRerenderNav(); scrollToCard(idx+1);
+    } else renderResult();
+  };
+}
+function applyAnswerStyles(qIndex){
+  const card = document.getElementById('card-'+qIndex); if (!card) return;
+  const q = QUESTIONS[qIndex];
+  card.querySelectorAll('.opt').forEach(opt => {
+    opt.classList.add('disabled'); opt.disabled = true;
+    if (q.correctSet.includes(Number(opt.dataset.orig))){ opt.classList.remove('selected','wrong'); opt.classList.add('correct'); }
+    else { opt.classList.remove('selected','correct'); opt.classList.add('wrong'); }
+  });
+  const checkBtn = card.querySelector('.check-multi'); if (checkBtn) checkBtn.remove();
+  if (q.explanation && !card.querySelector('.explanation-box')){
+    const box = document.createElement('div');
+    box.className = 'explanation-box';
+    box.innerHTML = `<b>Объяснение</b>${escapeHtml(q.explanation)}`;
+    const optsList = card.querySelector('.opts-list');
+    if (optsList) optsList.after(box);
+  }
+}
+function startQuestionTimer(){
+  stopQuestionTimer();
+  if (!state.settings.questionTimerSec || !state.session) return;
+  const qi = state.session.order[state.session.pos];
+  const el = document.getElementById('questionTimer-'+qi);
+  if (!el) return;
+  questionTimeLeft = state.settings.questionTimerSec;
+  el.style.display = 'flex';
+  updateQuestionTimerUI(qi);
+  questionInterval = setInterval(() => {
+    questionTimeLeft--; updateQuestionTimerUI(qi);
+    if (questionTimeLeft <= 0){ stopQuestionTimer(); autoFailQuestion(qi); }
+  }, 1000);
+}
+function stopQuestionTimer(){ clearInterval(questionInterval); questionInterval = null; }
+function updateQuestionTimerUI(qi){
+  const el = document.getElementById('questionTimer-'+qi); if (!el) return;
+  el.querySelector('span').textContent = Math.max(0, questionTimeLeft) + ' сек';
+  el.classList.toggle('warn', questionTimeLeft <= 5);
+}
+function autoFailQuestion(qi){
+  if (!state.session || state.session.checked?.[qi]) return;
+  if (!state.session.checked) state.session.checked = {};
+  state.session.checked[qi] = true;
+  saveStateSync(); updateStats(); updateNavButtonByQi(qi); applyAnswerStyles(qi);
+  haptic('notify', 'error');
+  updateErrorBank(qi, false); syncAllToCloud();
+  const idx = state.session.order.indexOf(qi);
+  const next = idx + 1;
+  if (next < state.session.order.length){
+    state.session.pos = next; saveStateSync(); ensureChunkAround(next);
+    renderCardAt(next); renderCardAt(next+1); maybeRerenderNav(); scrollToCard(next);
+  } else renderResult();
+}
+
+/* ============================================================
+   RESULT
+   ============================================================ */
+function renderResult(){
+  stopTimer(); stopQuestionTimer();
+  const stats = getStats();
+  const total = stats.total;
+  const pct = total ? Math.round(stats.good/total*100) : 0;
+  const grade = pct>=90?'5':pct>=75?'4':pct>=60?'3':'2';
+  const finishedSession = state.session;
+  const skipped = total - stats.answered;
+  appendHistory({
+    testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
+    date: new Date().toISOString(), total, good: stats.good, bad: stats.bad, skipped,
+    time: timeRemaining, pct
+  });
+  state.session = null;
+  saveStateSync(); syncAllToCloud(); applyTitles(null);
+  document.getElementById('progressContainer').classList.add('hidden');
+  document.getElementById('navContainer').classList.add('hidden');
+  document.getElementById('navGrid').innerHTML='';
+  haptic('impact', 'medium');
+
+  const area = document.getElementById('quizArea');
+  area.innerHTML = `
+    <div class="result">
+      <div style="font-size:15px;color:var(--muted)">Тест завершён${CURRENT_TEST_TITLE?': '+escapeHtml(CURRENT_TEST_TITLE):''}</div>
+      <div class="grade">${grade}</div><div class="pct">${pct}% правильных</div>
+      <div class="result-stats">
+        <div>Верно: <b style="color:var(--good)">${stats.good}</b></div>
+        <div>Неверно: <b style="color:var(--bad)">${stats.bad}</b></div>
+        <div>Пропущено: <b>${skipped}</b></div>
+        <div>Время: <b>${fmtTime(timeRemaining)}</b></div>
+      </div>
+      <div class="actions" style="justify-content:center;flex-wrap:wrap">
+        <button class="btn" id="resRestart">Пройти заново</button>
+        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">Повторить ошибки (${stats.bad})</button>`:''}
+        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">Повторить пропущенные (${skipped})</button>`:''}
+        <button class="btn btn-dark" id="resShare">${ICON.share} Поделиться</button>
+      </div>
+    </div>`;
+  document.getElementById('resRestart').onclick = () => startSession();
+  const errBtn = document.getElementById('resErrors');
+  if (errBtn) errBtn.onclick = () => {
+    const errs = finishedSession.order.filter(qi => {
+      const a = normalizeSelected(finishedSession.answers[qi]), checked = finishedSession.checked?.[qi];
+      return checked && a.length && !isCorrectAnswer(QUESTIONS[qi], a);
+    });
+    if (errs.length) startSession(errs);
+  };
+  const skipBtn = document.getElementById('resSkipped');
+  if (skipBtn) skipBtn.onclick = () => {
+    const sk = finishedSession.order.filter(qi => {
+      const a = normalizeSelected(finishedSession.answers[qi]), checked = finishedSession.checked?.[qi];
+      return !checked || !a.length;
+    });
+    if (sk.length) startSession(sk);
+  };
+  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total);
+  updateStats();
+}
+
+/* ============================================================
+   SESSION
+   ============================================================ */
+async function startSession(customOrder = null, restore = false){
+  if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
+  stopTimer(); stopQuestionTimer();
+  document.getElementById('progressContainer').classList.remove('hidden');
+  document.getElementById('navContainer').classList.remove('hidden');
+  if (restore && state.session){
+    document.getElementById('timerText').textContent = fmtTime(timeRemaining);
+    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
+    if (timeRemaining>0) startTimer();
+    navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
+    renderAllQuestions(); updateStats(); renderNavGrid();
+    return;
+  }
+  let order = customOrder;
+  if (!order){
+    if (state.settings.shuffleQ){
+      if (!state.settings.frozenOrder || state.settings.frozenOrder.length !== TOTAL)
+        state.settings.frozenOrder = shuffle(QUESTIONS.map((_,i)=>i));
+      order = state.settings.frozenOrder.slice();
+    } else order = QUESTIONS.map((_,i)=>i);
+    const { from, to } = computeClampedRange();
+    order = order.slice(from-1, to);
+    const limit = state.settings.questionLimit > 0 ? Math.min(state.settings.questionLimit, order.length) : order.length;
+    order = order.slice(0, limit);
+  }
+  if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
+  navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
+  state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0 };
+  timeRemaining = state.settings.testTimerMinutes*60;
+  document.getElementById('timerText').textContent = fmtTime(timeRemaining);
+  document.getElementById('timerDisplay').classList.remove('warn');
+  saveStateImmediate(); saveSessionMeta(); startTimer(); renderAllQuestions(); updateStats(); renderNavGrid();
+}
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeRemaining--; if (timeRemaining<0) timeRemaining=0;
+    document.getElementById('timerText').textContent = fmtTime(timeRemaining);
+    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
+    if (timeRemaining<=0){ stopTimer(); renderResult(); }
+    if (timeRemaining%5===0) saveStateSync();
+  }, 1000);
+}
+function stopTimer(){ clearInterval(timerInterval); }
+function computeClampedRange(){
+  const max = TOTAL || 1;
+  let from = Number(state.settings.rangeFrom) || 1;
+  let to = Number(state.settings.rangeTo) || 0;
+  if (from<1) from=1; if (from>max) from=max;
+  if (to<=0 || to>max) to=max; if (to<from) to=from;
+  return { from, to };
+}
+
+/* ============================================================
+   ERROR BANK
+   ============================================================ */
+function loadErrorBank(){ try { return JSON.parse(localStorage.getItem(ERRORS_KEY)||'{}'); } catch { return {}; } }
+function saveErrorBank(bank){ try { localStorage.setItem(ERRORS_KEY, JSON.stringify(bank)); } catch {} }
+function updateErrorBank(qi, ok){
+  if (!CURRENT_TEST_ID) return;
+  const bank = loadErrorBank();
+  if (!bank[CURRENT_TEST_ID]) bank[CURRENT_TEST_ID] = {};
+  const key = String(qi);
+  if (!ok) bank[CURRENT_TEST_ID][key] = (bank[CURRENT_TEST_ID][key]||0) + 1;
+  else if (bank[CURRENT_TEST_ID][key]) delete bank[CURRENT_TEST_ID][key];
+  saveErrorBank(bank);
+}
+function getErrorQuestions(testId){
+  const bank = loadErrorBank();
+  const t = bank[testId] || {};
+  return Object.keys(t).map(Number);
+}
+
+/* ============================================================
+   HISTORY
+   ============================================================ */
+function loadHistory(){ try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); } catch { return []; } }
+function appendHistory(entry){
+  const h = loadHistory(); h.unshift(entry);
+  if (h.length > 200) h.length = 200;
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch {}
+}
+
+/* ============================================================
+   STREAK & ACHIEVEMENTS
+   ============================================================ */
+function updateStreak(){
+  const key = 'x7f9_streak_v1';
+  let data = { days: [], last: null };
+  try { data = JSON.parse(localStorage.getItem(key) || '{"days":[],"last":null}'); } catch {}
+  const today = todayKey();
+  if (data.last === today) return data;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yKey = yesterday.toISOString().slice(0,10);
+  if (data.last === yKey){ data.days.push(today); }
+  else if (!data.days.includes(today)){ data.days = [today]; }
+  data.last = today;
+  data.days = data.days.slice(-365);
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+  return data;
+}
+function getStreak(){
+  const key = 'x7f9_streak_v1';
+  let data = { days: [], last: null };
+  try { data = JSON.parse(localStorage.getItem(key) || '{"days":[],"last":null}'); } catch {}
+  let streak = 0;
+  const days = new Set(data.days);
+  const d = new Date();
+  for (let i=0;i<365;i++){
+    const k = d.toISOString().slice(0,10);
+    if (days.has(k)) streak++;
+    else if (i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+const ACHIEVEMENTS = [
+  { id:'first_test', title:'Первый шаг', icon:'target', check:(h) => h.length>=1 },
+  { id:'ten_tests', title:'10 тестов', icon:'trophy', check:(h) => h.length>=10 },
+  { id:'perfect', title:'Идеально', icon:'starFilled', check:(h) => h.some(e => e.pct===100) },
+  { id:'streak_3', title:'3 дня', icon:'fire', check:() => getStreak()>=3 },
+  { id:'streak_7', title:'Неделя', icon:'fire', check:() => getStreak()>=7 },
+  { id:'errors_cleared', title:'Чистовик', icon:'brain', check:() => {
+    const bank = loadErrorBank();
+    return Object.keys(bank).length>0 && Object.values(bank).every(t => Object.keys(t).length===0);
+  }},
+  { id:'hundred_q', title:'100 вопросов', icon:'check', check:(h) => h.reduce((s,e)=>s+(e.total||0),0)>=100 },
+];
+
+/* ============================================================
+   STATS VIEW
+   ============================================================ */
+function renderStatsView(){
+  const view = document.getElementById('statsView');
+  const h = loadHistory();
+  const byTest = {};
+  for (const e of h){
+    if (!byTest[e.testId]) byTest[e.testId] = { title:e.title, attempts:0, best:0, avg:0, sum:0 };
+    const t = byTest[e.testId];
+    t.attempts++; t.sum += e.pct;
+    if (e.pct > t.best) t.best = e.pct;
+    t.avg = Math.round(t.sum/t.attempts);
+  }
+  const last10 = h.slice(0,10).reverse();
+  const errBank = loadErrorBank();
+  const totalErrors = Object.values(errBank).reduce((s,t) => s + Object.keys(t).length, 0);
+  const streak = getStreak();
+  const earned = new Set(ACHIEVEMENTS.filter(a => a.check(h)).map(a => a.id));
+  const totalAnswered = h.reduce((s,e) => s + (e.good||0) + (e.bad||0), 0);
+  const totalGood = h.reduce((s,e) => s + (e.good||0), 0);
+  const avgPct = h.length ? Math.round(h.reduce((s,e)=>s+e.pct,0)/h.length) : 0;
+
+  view.innerHTML = `
+    <div class="stat-card">
+      <h4>Обзор</h4>
+      <div class="stat-grid">
+        <div class="stat-cell"><div class="v">${h.length}</div><div class="l">Попыток</div></div>
+        <div class="stat-cell"><div class="v">${Object.keys(byTest).length}</div><div class="l">Тестов</div></div>
+        <div class="stat-cell"><div class="v">${avgPct}%</div><div class="l">Средний балл</div></div>
+        <div class="stat-cell"><div class="v">${totalAnswered}</div><div class="l">Ответов</div></div>
+        <div class="stat-cell"><div class="v" style="color:var(--bad)">${totalErrors}</div><div class="l">В банке ошибок</div></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <h4>Стрик</h4>
+      <div class="streak-fire">${ICON.fire} ${streak} ${streak===1?'день':streak<5?'дня':'дней'}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Заходите каждый день, чтобы сохранить серию</div>
+    </div>
+    ${last10.length?`
+    <div class="stat-card">
+      <h4>Последние 10 попыток</h4>
+      <div class="chart-bar">${last10.map(e => `<div class="col ${e.pct>=75?'good':e.pct>=50?'':'bad'}" style="height:${Math.max(4,e.pct)}%" title="${e.pct}%"></div>`).join('')}</div>
+    </div>`:''}
+    <div class="stat-card">
+      <h4>Точность</h4>
+      <div class="stat-grid">
+        <div class="stat-cell"><div class="v" style="color:var(--good)">${totalGood}</div><div class="l">Верных</div></div>
+        <div class="stat-cell"><div class="v" style="color:var(--bad)">${totalAnswered-totalGood}</div><div class="l">Неверных</div></div>
+      </div>
+    </div>
+    ${Object.keys(byTest).length?`
+    <div class="stat-card">
+      <h4>По тестам</h4>
+      ${Object.entries(byTest).map(([id,t]) => `
+        <div class="history-row">
+          <span class="t">${escapeHtml(t.title||id)}</span>
+          <span class="r" style="flex-shrink:0">${t.avg}% · ${t.attempts}</span>
+        </div>`).join('')}
+    </div>`:''}
+    <div class="stat-card">
+      <h4>Достижения</h4>
+      <div class="badge-grid">
+        ${ACHIEVEMENTS.map(a => `<div class="badge ${earned.has(a.id)?'earned':''}">${ICON[a.icon]||ICON.trophy}<div>${escapeHtml(a.title)}</div></div>`).join('')}
+      </div>
+    </div>
+    ${h.length?`
+    <div class="stat-card">
+      <h4>История (последние 20)</h4>
+      ${h.slice(0,20).map(e => `
+        <div class="history-row">
+          <span class="d">${new Date(e.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+          <span class="t">${escapeHtml(e.title||'')}</span>
+          <span class="r">${e.pct}%</span>
+        </div>`).join('')}
+    </div>`:`<div class="nav-empty">Пока нет пройденных тестов</div>`}
+  `;
+}
+
+/* ============================================================
+   SHARE (new style, name + date, real save)
+   ============================================================ */
+function shareResult(pct, grade, stats, total){
+  const canvas = document.getElementById('shareCanvas');
+  const W = 600, H = 480;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background — site style
+  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
+  // Card panel
+  ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
+
+  // Top label
+  ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
+
+  // Title
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+  const title = (CURRENT_TEST_TITLE || 'Тест').slice(0, 34);
+  ctx.fillText(title, W/2, 105);
+
+  // Accent line
+  ctx.fillStyle = '#4a9eff'; ctx.fillRect(W/2 - 30, 122, 60, 3);
+
+  // Grade
+  const gradeColor = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
+  ctx.fillStyle = gradeColor; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
+  ctx.fillText(grade, W/2, 250);
+
+  // Pct
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(pct + '% правильных', W/2, 295);
+
+  // Progress bar
+  const barW = 360, barX = (W-barW)/2, barY = 320, barH = 6;
+  ctx.fillStyle = '#333'; ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = gradeColor; ctx.fillRect(barX, barY, barW * (pct/100), barH);
+
+  // Stats row
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#888';
+  const statsY = 365;
+  const colW = W / 4;
+  const cols = [
+    { label: 'Верно', val: stats.good, color: '#2ecc71' },
+    { label: 'Неверно', val: stats.bad, color: '#e74c3c' },
+    { label: 'Всего', val: total, color: '#e8e8e8' },
+    { label: 'Время', val: fmtTime(timeRemaining), color: '#e8e8e8' },
+  ];
+  cols.forEach((c, i) => {
+    const x = colW * i + colW/2;
+    ctx.fillStyle = c.color;
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(c.val), x, statsY);
+    ctx.fillStyle = '#888';
+    ctx.font = '11px system-ui, -apple-system, sans-serif';
+    ctx.fillText(c.label, x, statsY + 18);
+  });
+
+  // Divider
+  ctx.strokeStyle = '#333'; ctx.beginPath();
+  ctx.moveTo(60, H - 60); ctx.lineTo(W - 60, H - 60); ctx.stroke();
+
+  // User name + date
+  const userName = getUserDisplayName();
+  const dateStr = getCurrentDateStr();
+  ctx.fillStyle = '#4a9eff'; ctx.font = 'bold 14px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(userName, 60, H - 30);
+  ctx.fillStyle = '#888'; ctx.font = '13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(dateStr, W - 60, H - 30);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  showShareModal(dataUrl);
+}
+
+function showShareModal(dataUrl){
+  const ov = document.getElementById('uiModal');
+  const iconEl = document.getElementById('uiModalIcon');
+  const titleEl = document.getElementById('uiModalTitle');
+  const textEl = document.getElementById('uiModalText');
+  const actionsEl = document.getElementById('uiModalActions');
+  iconEl.className = 'modal-icon';
+  iconEl.innerHTML = ICON.share;
+  titleEl.textContent = 'Поделиться результатом';
+  textEl.innerHTML = `<img src="${dataUrl}" class="modal-image" alt="Результат">`;
+  textEl.style.display = 'block';
+  actionsEl.innerHTML = '';
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-dark'; cancelBtn.textContent = 'Закрыть';
+  cancelBtn.onclick = () => ov.classList.remove('show');
+  actionsEl.appendChild(cancelBtn);
+  const dlBtn = document.createElement('button');
+  dlBtn.className = 'btn btn-accent'; dlBtn.innerHTML = ICON.download + ' Скачать';
+  dlBtn.onclick = () => saveShareImage(dataUrl);
+  actionsEl.appendChild(dlBtn);
+  ov.classList.add('show');
+}
+
+async function saveShareImage(dataUrl){
+  // Try 1: tg.downloadFile (Bot API 8.0)
+  if (tg && tg.downloadFile){
+    try {
+      const blob = dataURLToBlob(dataUrl);
+      const url = URL.createObjectURL(blob);
+      tg.downloadFile({ url, file_name: 'result.png' }, (accepted) => {
+        if (!accepted) { URL.revokeObjectURL(url); saveFallback(dataUrl); }
+      });
+      return;
+    } catch(e){ /* fall through */ }
+  }
+  // Try 2: Web Share API (native share sheet)
+  try {
+    if (navigator.share && navigator.canShare){
+      const blob = dataURLToBlob(dataUrl);
+      const file = new File([blob], 'result.png', { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })){
+        await navigator.share({ files: [file], title: 'Результат теста' });
+        return;
+      }
+    }
+  } catch(e){ /* user cancelled or unsupported */ }
+  // Try 3: open in Telegram browser
+  saveFallback(dataUrl);
+}
+
+function saveFallback(dataUrl){
+  if (tg && tg.openLink){
+    try {
+      // open data URL in Telegram's in-app browser — long-press works there
+      const blob = dataURLToBlob(dataUrl);
+      const url = URL.createObjectURL(blob);
+      tg.openLink(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    } catch(e){}
+  }
+  // Last resort: anchor download
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = 'result_' + (CURRENT_TEST_ID||'test') + '.png';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function dataURLToBlob(dataUrl){
+  const arr = dataUrl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8 = new Uint8Array(n);
+  while(n--){ u8[n] = bstr.charCodeAt(n); }
+  return new Blob([u8], { type: mime });
+}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+let _modalResolver = null;
+function _closeModal(result){ document.getElementById('uiModal').classList.remove('show'); if (_modalResolver){ const r = _modalResolver; _modalResolver=null; r(result); } }
+function uiConfirm(opts){
+  return new Promise(resolve => {
+    const { title='Подтвердите действие', text='', icon='question', okText='OK', cancelText='Отмена', danger=false } = opts||{};
+    const ov = document.getElementById('uiModal'), iconEl = document.getElementById('uiModalIcon'), titleEl = document.getElementById('uiModalTitle'), textEl = document.getElementById('uiModalText'), actionsEl = document.getElementById('uiModalActions');
+    iconEl.className = 'modal-icon';
+    if (icon==='danger') iconEl.classList.add('danger'); else if (icon==='warn') iconEl.classList.add('warn');
+    iconEl.innerHTML = icon==='danger'?ICON.danger:icon==='warn'?ICON.warn:icon==='info'?ICON.info:ICON.question;
+    titleEl.textContent = title; textEl.textContent = text; textEl.style.display = text?'block':'none'; actionsEl.innerHTML='';
+    if (cancelText !== null){ const c = document.createElement('button'); c.className='btn btn-dark'; c.textContent = cancelText; c.onclick = () => _closeModal(false); actionsEl.appendChild(c); }
+    const okBtn = document.createElement('button'); okBtn.className = 'btn ' + (danger?'btn-danger':'btn-accent'); okBtn.textContent = okText; okBtn.onclick = () => _closeModal(true); actionsEl.appendChild(okBtn);
+    _modalResolver = resolve; ov.classList.add('show'); setTimeout(() => okBtn.focus(), 50);
+  });
+}
+function uiAlert(opts){ return uiConfirm({ okText:'OK', cancelText:null, icon:'info', ...opts }); }
+document.addEventListener('keydown', e => { if (e.key==='Escape' && document.getElementById('uiModal').classList.contains('show')) _closeModal(false); });
+document.getElementById('uiModal').addEventListener('click', e => { if (e.target.id==='uiModal') _closeModal(false); });
+
+/* ============================================================
+   IMPORT MODAL (RAW + Card editor)
+   ============================================================ */
+let importMode = 'raw';
+let cardEditorData = [];
+
+function openImportModal(){
+  importMode = 'raw';
+  cardEditorData = [];
+  document.getElementById('importTitleRaw').value = '';
+  document.getElementById('importTitleCard').value = '';
+  document.getElementById('importRawArea').value = '';
+  document.getElementById('importRawPane').style.display = 'block';
+  document.getElementById('importCardPane').style.display = 'none';
+  document.querySelectorAll('.import-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === 'raw'));
+  renderCardEditor();
+  document.getElementById('importModal').classList.add('show');
+}
+function closeImportModal(){
+  document.getElementById('importModal').classList.remove('show');
+}
+document.querySelectorAll('.import-mode-tab').forEach(tab => {
+  tab.onclick = () => {
+    importMode = tab.dataset.mode;
+    document.querySelectorAll('.import-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === importMode));
+    document.getElementById('importRawPane').style.display = importMode === 'raw' ? 'block' : 'none';
+    document.getElementById('importCardPane').style.display = importMode === 'card' ? 'block' : 'none';
+  };
+});
+document.getElementById('openImportBtn').onclick = openImportModal;
+document.getElementById('importCancelBtn').onclick = closeImportModal;
+document.getElementById('importModal').addEventListener('click', e => { if (e.target.id === 'importModal') closeImportModal(); });
+
+document.getElementById('importFileBtn').onclick = () => document.getElementById('importFileInput').click();
+document.getElementById('importFileInput').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024){ await uiAlert({ title:'Слишком большой файл', text:'Максимум 2 МБ.', icon:'warn' }); return; }
+  const text = await file.text();
+  document.getElementById('importRawArea').value = text;
+  if (!document.getElementById('importTitleRaw').value){
+    document.getElementById('importTitleRaw').value = file.name.replace(/\.txt$/i, '');
+  }
+  e.target.value = '';
+};
+
+function renderCardEditor(){
+  const ed = document.getElementById('cardEditor');
+  ed.innerHTML = '';
+  if (!cardEditorData.length){
+    ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>';
+    return;
+  }
+  cardEditorData.forEach((card, ci) => {
+    const item = document.createElement('div');
+    item.className = 'card-item';
+    item.innerHTML = `
+      <div class="card-item-header">
+        <span>Карточка ${ci+1}</span>
+        <button class="card-del-btn" data-del-card="${ci}">${ICON.trash}</button>
+      </div>
+      <textarea class="card-q-input" data-q-input="${ci}" placeholder="Текст вопроса">${escapeHtml(card.q || '')}</textarea>
+      <div data-opts="${ci}"></div>
+      <button class="card-add-opt" data-add-opt="${ci}">${ICON.plus} вариант</button>
+    `;
+    const optsContainer = item.querySelector(`[data-opts="${ci}"]`);
+    (card.opts || []).forEach((opt, oi) => {
+      const row = document.createElement('div');
+      row.className = 'card-opt-row';
+      row.innerHTML = `
+        <input type="checkbox" class="card-opt-cb" data-ci="${ci}" data-oi="${oi}" ${opt.correct ? 'checked' : ''}>
+        <input type="text" class="card-opt-input" data-ci="${ci}" data-oi="${oi}" value="${escapeHtml(opt.text || '')}" placeholder="Вариант ответа">
+        <button class="card-opt-del" data-del-opt="${ci}" data-oi="${oi}">${ICON.close}</button>
+      `;
+      optsContainer.appendChild(row);
+    });
+    item.querySelector('[data-del-card]').onclick = () => { cardEditorData.splice(ci, 1); renderCardEditor(); };
+    item.querySelector('[data-add-opt]').onclick = () => {
+      if (!cardEditorData[ci].opts) cardEditorData[ci].opts = [];
+      cardEditorData[ci].opts.push({ text: '', correct: false });
+      renderCardEditor();
+    };
+    item.querySelector('[data-q-input]').oninput = (e) => { cardEditorData[ci].q = e.target.value; };
+    item.querySelectorAll('.card-opt-input').forEach(inp => {
+      inp.oninput = (e) => {
+        const oi = Number(inp.dataset.oi);
+        cardEditorData[ci].opts[oi].text = e.target.value;
+      };
+    });
+    item.querySelectorAll('.card-opt-cb').forEach(cb => {
+      cb.onchange = (e) => {
+        const oi = Number(cb.dataset.oi);
+        cardEditorData[ci].opts[oi].correct = e.target.checked;
+      };
+    });
+    item.querySelectorAll('[data-del-opt]').forEach(btn => {
+      btn.onclick = () => {
+        const oi = Number(btn.dataset.oi);
+        cardEditorData[ci].opts.splice(oi, 1);
+        renderCardEditor();
+      };
+    });
+    ed.appendChild(item);
+  });
+}
+document.getElementById('addCardBtn').onclick = () => {
+  cardEditorData.push({ q: '', opts: [{ text: '', correct: false }, { text: '', correct: false }] });
+  renderCardEditor();
+};
+document.getElementById('importSaveBtn').onclick = async () => {
+  let title, questions;
+  if (importMode === 'raw'){
+    title = document.getElementById('importTitleRaw').value.trim() || 'Мой тест';
+    const text = document.getElementById('importRawArea').value.trim();
+    if (!text){ await uiAlert({ title:'Пусто', text:'Введите текст или загрузите .txt файл.', icon:'warn' }); return; }
+    questions = parse(text);
+  } else {
+    title = document.getElementById('importTitleCard').value.trim() || 'Мой тест';
+    questions = [];
+    for (const c of cardEditorData){
+      if (!c.q || !c.q.trim()) continue;
+      const opts = [];
+      const correctSet = [];
+      (c.opts || []).forEach(o => {
+        if (!o.text || !o.text.trim()) return;
+        opts.push(o.text.trim());
+        if (o.correct) correctSet.push(opts.length - 1);
+      });
+      if (!opts.length || !correctSet.length) continue;
+      questions.push({ q: c.q.trim(), opts, correctSet, correct: correctSet[0] });
+    }
+  }
+  if (!questions.length){ await uiAlert({ title:'Нет вопросов', text:'Не найдено ни одного вопроса с правильным ответом.', icon:'warn' }); return; }
+  const id = savePersonalTest(title, questions);
+  closeImportModal();
+  renderPersonalTests();
+  syncAllToCloud();
+  haptic('notify', 'success');
+  await uiAlert({
+    title:'Тест добавлен',
+    text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`,
+    icon:'info'
+  });
+};
+
+/* ============================================================
+   DB HIERARCHY
+   ============================================================ */
+const selUniversity = document.getElementById('selUniversity'), selFaculty = document.getElementById('selFaculty'), selCourse = document.getElementById('selCourse'), selSubject = document.getElementById('selSubject');
+const navLoading = document.getElementById('navLoading'), navError = document.getElementById('navError'), navRetryBtn = document.getElementById('navRetryBtn'), navSelectors = document.getElementById('navSelectors'), navEmpty = document.getElementById('navEmpty'), testListContainer = document.getElementById('testListContainer');
+
+function fillSelect(sel, items, placeholder){ sel.innerHTML = `<option value="">${placeholder}</option>` + items.map((item,i) => `<option value="${i}">${escapeHtml(item.name||'')}</option>`).join(''); }
+function resetSelect(sel, placeholder){ sel.innerHTML = `<option value="">${placeholder}</option>`; sel.disabled = true; }
+function getUni(){ return DB.universities[Number(selUniversity.value)]; }
+function getFac(){ const u=getUni(); return u&&u.faculties?u.faculties[Number(selFaculty.value)]:null; }
+function getCourse(){ const f=getFac(); return f&&f.courses?f.courses[Number(selCourse.value)]:null; }
+function getSubject(){ const c=getCourse(); return c&&c.subjects?c.subjects[Number(selSubject.value)]:null; }
+
+selUniversity.onchange = () => { resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const u=getUni(); if (u?.faculties?.length){ fillSelect(selFaculty,u.faculties,'Факультет'); selFaculty.disabled=false; } };
+selFaculty.onchange = () => { resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const f=getFac(); if (f?.courses?.length){ fillSelect(selCourse,f.courses,'Курс'); selCourse.disabled=false; } };
+selCourse.onchange = () => { resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const c=getCourse(); if (c?.subjects?.length){ fillSelect(selSubject,c.subjects,'Предмет'); selSubject.disabled=false; } };
+selSubject.onchange = () => {
+  testListContainer.innerHTML='';
+  const s = getSubject();
+  const tIds = s && Array.isArray(s.testIds) ? s.testIds : [];
+  if (!tIds.length){ testListContainer.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:13px;padding:10px;">В этом предмете пока нет тестов</div>`; return; }
+  const details = document.createElement('details');
+  details.className='test-dropdown'; details.open = true;
+  details.innerHTML = `<summary>Выберите тест (${tIds.length})</summary><div class="test-list" id="innerTestList"></div>`;
+  const list = details.querySelector('#innerTestList');
+  tIds.forEach(tid => {
+    const meta = (DB.tests && DB.tests[tid]) || {};
+    const title = meta.title || 'Без названия';
+    const qCount = meta.questionCount || 0;
+    const row = document.createElement('div');
+    row.className='test-item-row';
+    row.innerHTML = `<div style="overflow:hidden;padding-right:8px;"><div class="title">${escapeHtml(title)}</div><div class="meta">Вопросов: ${qCount}</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+    row.onclick = async () => {
+      if (qCount===0){ await uiAlert({ title:'Пусто', text:'В этом тесте нет вопросов.', icon:'warn' }); return; }
+      const isSameTest = (CURRENT_TEST_ID===tid);
+      if (state.session || isSameTest){
+        const ok = await uiConfirm({ title: isSameTest?'Начать тест заново?':'Открыть другой тест?', text:'Текущий прогресс будет сохранён.', icon:'warn', okText:'Начать', cancelText:'Отмена' });
+        if (!ok) return;
+      }
+      localStorage.removeItem(SESSION_PREFIX+tid);
+      localStorage.removeItem(SESSION_PREFIX+tid+META_SUFFIX);
+      let testData;
+      try { testData = await loadTestData(tid); }
+      catch(e){ await uiAlert({ title:'Ошибка', text:'Не удалось загрузить тест: '+e.message, icon:'danger' }); return; }
+      CURRENT_TEST_ID = tid; CURRENT_TEST_TITLE = title;
+      applyTitles(CURRENT_TEST_TITLE);
+      QUESTIONS = parse(testData.questions || testData.raw || []);
+      TOTAL = QUESTIONS.length;
+      state = {
+        favorites: {},
+        settings: {
+          answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA,
+          testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0,
+          questionTimerSec: state.settings.questionTimerSec, frozenOrder: null,
+          rangeFrom: 1, rangeTo: 0
+        },
+        session: null
+      };
+      updateStats();
+      document.getElementById('sideMaxQ').textContent = TOTAL;
+      document.getElementById('sideQCount').value = '';
+      document.getElementById('sideQCount').max = TOTAL;
+      await startSession();
+      closeSidebar();
+    };
+    list.appendChild(row);
+  });
+  testListContainer.appendChild(details);
+};
+
+async function loadAndRenderHierarchy(){
+  navLoading.style.display='flex'; navError.style.display='none'; navRetryBtn.style.display='none'; navSelectors.style.display='none'; navEmpty.style.display='none';
+  try {
+    DB = await loadDatabase(); applyTitles(null);
+    const hasAny = DB.universities.some(u => (u.faculties||[]).some(f => (f.courses||[]).some(c => (c.subjects||[]).some(s => (s.testIds||[]).length>0))));
+    if (!DB.universities.length || !hasAny){ navLoading.style.display='none'; navEmpty.style.display='block'; navEmpty.textContent='База тестов пуста.'; return; }
+    fillSelect(selUniversity, DB.universities, 'Вуз'); selUniversity.disabled=false;
+    resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML='';
+    navLoading.style.display='none'; navSelectors.style.display='block';
+  } catch(e){ navLoading.style.display='none'; navError.style.display='block'; navError.textContent='Ошибка загрузки: '+e.message; navRetryBtn.style.display='block'; }
+}
+navRetryBtn.onclick = () => loadAndRenderHierarchy();
+
+/* ============================================================
+   RESTORE
+   ============================================================ */
+async function restoreLastSession(){
+  try {
+    const lastRaw = localStorage.getItem(LAST_TEST_KEY);
+    if (!lastRaw) return false;
+    const last = JSON.parse(lastRaw);
+    if (!last || !last.testId) return false;
+    if (!DB) DB = await loadDatabase();
+    let testData;
+    if (last.testId.startsWith('personal_')){
+      const p = loadPersonalTests();
+      if (!p[last.testId]) return false;
+      testData = { id: last.testId, title: p[last.testId].title, questions: p[last.testId].questions };
+      CURRENT_TEST_TITLE = testData.title;
+    } else {
+      const meta = DB.tests ? DB.tests[last.testId] : null;
+      if (!meta) return false;
+      try { testData = await loadTestData(last.testId); } catch(e){ return false; }
+      CURRENT_TEST_TITLE = meta.title || last.title || 'Тест';
+    }
+    CURRENT_TEST_ID = last.testId;
+    applyTitles(CURRENT_TEST_TITLE);
+    QUESTIONS = parse(testData.questions || testData.raw || []);
+    TOTAL = QUESTIONS.length;
+    const raw = localStorage.getItem(getSaveKey());
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    state.favorites = s.favorites || {};
+    if (s.settings) state.settings = { ...state.settings, ...s.settings };
+    if (!s.session) return false;
+    const metaRaw = localStorage.getItem(getSaveKey()+META_SUFFIX);
+    const metaSession = metaRaw ? JSON.parse(metaRaw) : null;
+    const order = metaSession?.order || s.session.order || [];
+    if (!order.length) return false;
+    state.session = {
+      ...s.session, order,
+      qShuffledOpts: metaSession?.qShuffledOpts || s.session.qShuffledOpts || {},
+      checked: s.session.checked || {},
+      renderedCount: 0
+    };
+    timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes*60;
+    updateStats();
+    document.getElementById('sideMaxQ').textContent = TOTAL;
+    await startSession(null, true);
+    return true;
+  } catch(e){ console.warn('Restore failed:', e); return false; }
+}
+
+/* ============================================================
+   SIDEBARS
+   ============================================================ */
+const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
+const statsOverlay = document.getElementById('statsOverlay'), statsSidebar = document.getElementById('statsSidebar');
+function openSidebar(){ overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); renderPersonalTests(); if (tg?.BackButton) tg.BackButton.show(); }
+function closeSidebar(){ overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) flushSaveNow(); }
+function openStats(){ renderStatsView(); statsOverlay.classList.add('show'); statsSidebar.classList.add('show'); if (tg?.BackButton) tg.BackButton.show(); }
+function closeStats(){ statsOverlay.classList.remove('show'); statsSidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); }
+
+document.getElementById('openSettingsBtn').onclick = openSidebar;
+document.getElementById('closeSettingsBtn').onclick = closeSidebar;
+overlay.onclick = closeSidebar;
+document.getElementById('openStatsBtn').onclick = openStats;
+document.getElementById('closeStatsBtn').onclick = closeStats;
+statsOverlay.onclick = closeStats;
+
+/* ============================================================
+   SETTINGS UI
+   ============================================================ */
+const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = document.getElementById('chkShuffleQ'), chkShuffleA = document.getElementById('chkShuffleA');
+const testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput');
+const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
+const rangeFromInput = document.getElementById('rangeFromInput'), rangeToInput = document.getElementById('rangeToInput');
+
+function updateSidebarUI(){
+  chkAnswerNow.checked = state.settings.answerNow;
+  chkShuffleQ.checked = state.settings.shuffleQ;
+  chkShuffleA.checked = state.settings.shuffleA;
+  testTimerInput.value = state.settings.testTimerMinutes;
+  questionTimerInput.value = state.settings.questionTimerSec;
+  sideQCount.value = (state.settings.questionLimit===TOTAL || TOTAL===0) ? '' : state.settings.questionLimit;
+  sideMaxQ.textContent = TOTAL;
+  const { from, to } = computeClampedRange();
+  rangeFromInput.max = TOTAL||1; rangeToInput.max = TOTAL||1;
+  rangeFromInput.value = from; rangeToInput.value = (to===TOTAL)?'':to;
+  rangeToInput.placeholder = TOTAL?String(TOTAL):'По';
+  const bq = document.getElementById('btnToggleShuffleQ');
+  bq.textContent = state.settings.shuffleQ?'Отменить перемешивание вопросов':'Перемешать вопросы';
+  bq.className = state.settings.shuffleQ?'btn btn-active-toggle':'btn btn-dark';
+  const ba = document.getElementById('btnToggleShuffleA');
+  ba.textContent = state.settings.shuffleA?'Отменить перемешивание ответов':'Перемешать варианты';
+  ba.className = state.settings.shuffleA?'btn btn-active-toggle':'btn btn-dark';
+  document.querySelectorAll('[data-limit]').forEach(btn => { btn.classList.remove('btn-active-toggle'); btn.classList.add('btn-dark'); });
+  if (state.settings.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
+  else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
+}
+
+chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); syncAllToCloud(); };
+chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); syncAllToCloud(); };
+questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); syncAllToCloud(); };
+sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); syncAllToCloud(); }; });
+rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+
+document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
+document.getElementById('btnStopTimer').onclick = stopTimer;
+document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes*60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
+document.getElementById('btnRestart').onclick = async () => { const ok = await uiConfirm({ title:'Начать заново?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Начать', cancelText:'Отмена' }); if (ok){ await startSession(); closeSidebar(); } };
+document.getElementById('btnToggleShuffleQ').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Перемешать вопросы?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Перемешать', cancelText:'Отмена' }); if (!ok) return; } state.settings.shuffleQ = !state.settings.shuffleQ; if (!state.settings.shuffleQ) state.settings.frozenOrder=null; saveStateSync(); updateSidebarUI(); await startSession(); };
+document.getElementById('btnToggleShuffleA').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Перемешать варианты?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Перемешать', cancelText:'Отмена' }); if (!ok) return; } state.settings.shuffleA = !state.settings.shuffleA; saveStateSync(); updateSidebarUI(); await startSession(); };
+document.getElementById('btnReshuffle').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Пересоздать порядок?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Пересоздать', cancelText:'Отмена' }); if (!ok) return; } state.settings.frozenOrder = null; saveStateSync(); await startSession(); closeSidebar(); };
+document.getElementById('btnOnlyFav').onclick = async () => { const favs = Object.keys(state.favorites).map(Number); if (!favs.length){ await uiAlert({ title:'Избранных нет', text:'Добавьте вопросы в избранное.', icon:'info' }); return; } await startSession(favs); closeSidebar(); };
+document.getElementById('btnOnlyErrors').onclick = async () => {
+  if (!CURRENT_TEST_ID){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; }
+  const errs = getErrorQuestions(CURRENT_TEST_ID);
+  if (!errs.length){ await uiAlert({ title:'Банк ошибок пуст', text:'Вы пока не ошибались в этом тесте.', icon:'info' }); return; }
+  await startSession(errs); closeSidebar();
+};
+document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; } const ok = await uiConfirm({ title:'Завершить досрочно?', text:'Неотвеченные вопросы будут засчитаны как пропущенные.', icon:'danger', okText:'Завершить', cancelText:'Отмена', danger:true }); if (ok){ closeSidebar(); renderResult(); } };
+document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); syncAllToCloud(); closeSidebar(); } };
+
+/* ============================================================
+   OFFLINE
+   ============================================================ */
+window.addEventListener('online', () => { document.getElementById('offlineBanner').classList.remove('show'); });
+window.addEventListener('offline', () => { document.getElementById('offlineBanner').classList.add('show'); });
+if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('show');
+
+/* ============================================================
+   LIFECYCLE
+   ============================================================ */
+window.addEventListener('pagehide', flushSaveNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='hidden') flushSaveNow(); });
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(async function init(){
+  updateStreak();
+  updateStats();
+  await syncAllFromCloud();
+  await loadAndRenderHierarchy();
+  renderPersonalTests();
+  await restoreLastSession();
+})();
+</script>
+</body>
+</html>
