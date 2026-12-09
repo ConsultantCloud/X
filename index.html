@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0a0a" id="themeColorMeta">
 <title></title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -16,14 +16,31 @@
   --white:#ffffff; --black:#000000;
   --timer-bg:#ffffff; --timer-text:#000000;
   --radius:12px; --radius-sm:8px;
+  --font-scale:1;
+}
+html[data-scheme="light"]{
+  --bg:#ffffff; --panel:#f7f7f7; --panel2:#efefef; --border:#ddd;
+  --text:#111; --muted:#666; --accent:#2f7bd6;
+  --btn-bg:#2f7bd6; --btn-text:#fff;
+  --timer-bg:#111; --timer-text:#fff;
+  --white:#fff; --black:#000;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{
   width:100%; height:100%; overflow:hidden;
   font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-  background:var(--bg); color:var(--text); -webkit-text-size-adjust:100%;
+  background:var(--bg); color:var(--text);
+  -webkit-text-size-adjust:100%;
+  font-size:calc(16px * var(--font-scale));
 }
 body{position:fixed; inset:0; display:flex; flex-direction:column;}
+
+/* Offline banner */
+#offlineBanner{
+  display:none; background:var(--warn); color:#000; text-align:center;
+  padding:6px 10px; font-size:12px; font-weight:600; z-index:30; flex-shrink:0;
+}
+#offlineBanner.show{display:block;}
 
 /* Header */
 header{
@@ -32,7 +49,7 @@ header{
   align-items:center; position:relative; z-index:10;
   width:100%; flex-shrink:0;
 }
-.header-title{font-size:16px; font-weight:600; line-height:1.2;}
+.header-title{font-size:16px; font-weight:600; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:60%;}
 .header-actions{display:flex; gap:8px; align-items:center;}
 .header-btn{
   background:var(--panel2); border:1px solid var(--border); color:var(--text);
@@ -50,7 +67,7 @@ header{
   gap:12px; overflow:hidden;
 }
 
-/* Stats */
+/* Stats bar */
 .stats-bar{
   background:var(--panel); border:1px solid var(--border);
   border-radius:var(--radius); padding:12px; width:100%; flex-shrink:0;
@@ -94,6 +111,7 @@ header{
 .nav-btn.good{background:rgba(46,204,113,.2); border-color:var(--good); color:var(--good);}
 .nav-btn.bad{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .nav-btn.white-passed{background:rgba(255,255,255,.15); border-color:var(--text); color:var(--text);}
+html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 
 /* Cards */
 .swipe-container{
@@ -113,13 +131,10 @@ header{
 .q-num{font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.5px; text-transform:uppercase;}
 .q-orig{font-size:12px; color:var(--accent); font-weight:600; background:rgba(74,158,255,.1); padding:4px 8px; border-radius:4px; display:inline-block; width:max-content;}
 .q-header-actions{display:flex; gap:4px; flex-shrink:0;}
-.star-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:.2s; flex-shrink:0;}
-.star-btn:hover{color:var(--star);}
-.star-btn.active{color:var(--star);}
-.star-btn svg{width:22px; height:22px;}
-.finish-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:.2s;}
+.star-btn,.finish-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:.2s;}
+.star-btn:hover,.star-btn.active{color:var(--star);}
 .finish-btn:hover{color:var(--bad);}
-.finish-btn svg{width:22px; height:22px;}
+.star-btn svg,.finish-btn svg{width:22px; height:22px;}
 .question-timer{display:none; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border); padding:4px 10px; border-radius:6px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--text); width:max-content; margin-bottom:12px; font-weight:600;}
 .question-timer.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .q-text{font-size:16px; margin-bottom:16px; line-height:1.4; color:var(--text); font-weight:500; overflow-wrap:anywhere;}
@@ -143,11 +158,8 @@ header{
 .btn-dark{background:var(--panel2); color:var(--text); border:1px solid var(--border);}
 .btn-dark:hover{background:var(--border);}
 .btn-active-toggle{background:var(--accent); color:var(--white); border-color:var(--accent);}
-.btn-active-toggle:hover{opacity:.9;}
 .btn-danger{background:var(--bad); color:var(--white);}
-.btn-danger:hover{opacity:.9;}
 .btn-accent{background:var(--accent); color:var(--white);}
-.btn-accent:hover{opacity:.9;}
 
 footer{text-align:center; color:var(--muted); font-size:12px; padding:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:6px;}
 footer svg{width:14px; height:14px;}
@@ -157,17 +169,17 @@ footer svg{width:14px; height:14px;}
 .sidebar-overlay.show{display:block; opacity:1;}
 .sidebar{position:fixed; top:0; right:-100%; width:100%; max-width:340px; height:100%; background:var(--panel); z-index:21; border-left:1px solid var(--border); padding:16px; overflow-y:auto; transition:right .3s; display:flex; flex-direction:column; gap:16px;}
 .sidebar.show{right:0;}
-.sidebar-header{display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px;}
-.sidebar-header h3{margin:0; font-size:16px; color:var(--text);}
-.user-block{display:flex; align-items:center; gap:12px; background:var(--panel2); padding:12px; border-radius:var(--radius); border:1px solid var(--border); margin-bottom:8px;}
+.sidebar-header{display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; gap:8px;}
+.sidebar-header h3{margin:0; font-size:16px; color:var(--text); flex:1;}
+.sidebar-header .icon-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:6px; display:flex; border-radius:6px;}
+.sidebar-header .icon-btn:hover{color:var(--text); background:var(--panel2);}
+.sidebar-header .icon-btn svg{width:22px; height:22px;}
+.user-block{display:flex; align-items:center; gap:12px; background:var(--panel2); padding:12px; border-radius:var(--radius); border:1px solid var(--border);}
 .user-avatar{width:44px; height:44px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:bold; overflow:hidden; flex-shrink:0;}
 .user-avatar img{width:100%; height:100%; object-fit:cover;}
 .user-info{display:flex; flex-direction:column; overflow:hidden;}
 .user-name{font-weight:600; font-size:15px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .user-id{font-size:12px; color:var(--muted);}
-.close-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex;}
-.close-btn:hover{color:var(--text);}
-.close-btn svg{width:22px; height:22px;}
 .setting-group{margin-bottom:16px;}
 .setting-title{font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.5px; margin-bottom:8px;}
 .setting-row{display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer; font-size:14px; color:var(--text);}
@@ -198,7 +210,6 @@ footer svg{width:14px; height:14px;}
 .test-item-row .title{color:var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .test-item-row .meta{color:var(--muted); font-size:11px; margin-top:2px;}
 .test-item-row svg{color:var(--muted); flex-shrink:0;}
-.test-item-row:hover svg{color:var(--accent);}
 
 /* Result */
 .result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
@@ -206,7 +217,6 @@ footer svg{width:14px; height:14px;}
 .result .pct{font-size:18px; color:var(--muted); margin-bottom:20px;}
 .result-stats{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;}
 .result-stats div{background:var(--panel2); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--text);}
-.result-stats b{color:var(--text);}
 
 /* Modal */
 .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .2s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);}
@@ -221,43 +231,45 @@ footer svg{width:14px; height:14px;}
 .modal-text{font-size:14px; color:var(--muted); text-align:center; line-height:1.45; margin-bottom:20px; overflow-wrap:anywhere;}
 .modal-actions{display:flex; gap:8px;}
 .modal-actions .btn{flex:1; padding:11px 14px; font-size:14px;}
+.modal-image{width:100%; border-radius:8px; margin:8px 0; display:block;}
 
 /* Statistics view */
-.stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%; height:100%; overflow-y:auto;}
+.stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%;}
 .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
-.stat-card h4{font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px;}
-.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px;}
+.stat-card h4{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; font-weight:700;}
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:8px;}
 .stat-cell{background:var(--panel2); border-radius:var(--radius-sm); padding:10px; text-align:center;}
-.stat-cell .v{font-size:22px; font-weight:700; color:var(--text);}
+.stat-cell .v{font-size:20px; font-weight:700; color:var(--text);}
 .stat-cell .l{font-size:11px; color:var(--muted); margin-top:4px;}
-.history-row{display:flex; justify-content:space-between; padding:8px 10px; background:var(--panel2); border-radius:6px; margin-bottom:6px; font-size:13px; gap:8px;}
-.history-row .d{color:var(--muted); flex-shrink:0;}
+.history-row{display:flex; justify-content:space-between; padding:8px 10px; background:var(--panel2); border-radius:6px; margin-bottom:6px; font-size:13px; gap:8px; align-items:center;}
+.history-row .d{color:var(--muted); flex-shrink:0; font-size:12px;}
 .history-row .r{font-weight:600;}
+.history-row .t{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .chart-bar{display:flex; align-items:flex-end; gap:4px; height:80px; padding:6px 0;}
 .chart-bar .col{flex:1; background:var(--accent); border-radius:3px 3px 0 0; min-height:2px; position:relative;}
 .chart-bar .col.good{background:var(--good);}
 .chart-bar .col.bad{background:var(--bad);}
+.badge-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px;}
+.badge{background:var(--panel2); border-radius:8px; padding:8px 4px; text-align:center; font-size:10px; color:var(--muted);}
+.badge.earned{background:rgba(74,158,255,.15); color:var(--accent); border:1px solid var(--accent);}
+.badge svg{width:24px; height:24px; display:block; margin:0 auto 4px;}
+.streak-fire{display:flex; align-items:center; gap:6px; font-size:20px; font-weight:700;}
+.streak-fire svg{width:28px; height:28px; color:var(--warn);}
 
-/* Print */
-@media print{
-  body{position:static; overflow:visible; background:#fff; color:#000;}
-  header, footer, .sidebar, .sidebar-overlay, .modal-overlay, .nav-container, .stats-bar .timer-badge, .actions, .star-btn, .finish-btn{display:none !important;}
-  .main-container{max-width:100%; padding:0;}
-  .swipe-container{display:block; overflow:visible;}
-  .card{display:block !important; page-break-after:always; box-shadow:none; border:1px solid #ccc; color:#000; background:#fff; margin-bottom:12px; content-visibility:visible;}
-  .card, .card *{color:#000 !important;}
-  .opt{background:#fff !important; border:1px solid #999 !important;}
-  .opt.correct{border:2px solid #2ecc71 !important;}
-  .opt.wrong{border:2px solid #e74c3c !important;}
-  .q-text{color:#000 !important;}
-  .nav-btn, .btn{display:none !important;}
-}
-
-body:not(.is-telegram) .tg-only-btn{display:none !important;}
+/* Import area */
+.import-area{padding:10px; border:2px dashed var(--border); border-radius:8px; text-align:center; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; margin-bottom:8px;}
+.import-area:hover{border-color:var(--accent); color:var(--accent);}
+.import-area input{display:none;}
+.personal-badge{display:inline-flex; align-items:center; gap:4px; background:rgba(241,196,15,.15); color:var(--star); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600; margin-left:6px;}
+.personal-badge svg{width:12px; height:12px;}
 </style>
 </head>
 
 <body>
+<div id="offlineBanner">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+  Оффлайн-режим — доступны сохранённые тесты
+</div>
 
 <header>
   <div class="header-title"></div>
@@ -268,9 +280,6 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
     <a href="https://instagram.com/drmuradkhibievich" target="_blank" class="header-btn" title="Instagram">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
     </a>
-    <button class="header-btn" id="openStatsBtn" title="Статистика">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-    </button>
     <button class="header-btn" id="openSettingsBtn" title="Настройки">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
@@ -308,12 +317,15 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
   <span>2026 Murad Khibievich. Все права защищены.</span>
 </footer>
 
-<!-- Sidebar -->
+<!-- Settings sidebar -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-header">
-    <div><h3>Настройки теста</h3></div>
-    <button class="close-btn" id="closeSettingsBtn">
+    <h3>Настройки теста</h3>
+    <button class="icon-btn" id="openStatsBtn" title="Статистика">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </button>
+    <button class="icon-btn" id="closeSettingsBtn" title="Закрыть">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
   </div>
@@ -344,6 +356,17 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
   </div>
 
   <div class="setting-group">
+    <div class="setting-title">Свой тест (RAW)</div>
+    <label class="import-area" id="importArea">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px;display:block;margin:0 auto 4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Загрузить RAW-файл (.txt / .json)
+      <input type="file" id="importFile" accept=".txt,.json,.raw,text/plain,application/json">
+    </label>
+    <div class="setting-hint">Формат: вопрос на первой строке, варианты через <b>+</b> (правильный) и <b>-</b> (неверный). Или JSON-массив объектов.<br><b>Тест будет доступен только вам.</b></div>
+    <div id="personalTestsContainer" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="setting-group">
     <div class="setting-title">Сколько вопросов решать</div>
     <div class="setting-row" style="gap:8px;">
       <button class="btn btn-dark" style="padding:6px; flex:1;" data-limit="all">Все</button>
@@ -351,7 +374,7 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
       <button class="btn btn-dark" style="padding:6px; flex:1;" data-limit="100">100</button>
     </div>
     <input type="number" class="setting-input" id="sideQCount" min="1" placeholder="Свое число" style="margin-top:8px;">
-    <div class="setting-hint">Максимум: <span id="sideMaxQ"></span> (всего в базе).</div>
+    <div class="setting-hint">Максимум: <span id="sideMaxQ">0</span>.</div>
   </div>
 
   <div class="setting-group">
@@ -366,7 +389,7 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
 
   <div class="setting-group">
     <div class="setting-title">Таймер теста (мин)</div>
-    <input type="number" class="setting-input" id="testTimerInput" value="15" min="1" max="180" placeholder="Минут">
+    <input type="number" class="setting-input" id="testTimerInput" value="15" min="1" max="180">
     <div class="timer-controls">
       <button class="btn" id="btnStartTimer">Старт</button>
       <button class="btn btn-dark" id="btnStopTimer">Стоп</button>
@@ -377,7 +400,6 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
   <div class="setting-group">
     <div class="setting-title">Таймер на вопрос (сек)</div>
     <input type="number" class="setting-input" id="questionTimerInput" value="0" min="0" max="600" placeholder="0 = выключен">
-    <div class="setting-hint">0 — без ограничения по времени на вопрос.</div>
   </div>
 
   <div class="setting-group">
@@ -396,7 +418,7 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnOnlyFav">Только избранные</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnOnlyErrors">Тренировать ошибки</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnSrsToday">Повторить сегодня (SRS)</button>
-    <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnPrint">Печать / PDF</button>
+    <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnPrint">Скачать HTML для печати</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px; border-color:var(--bad); color:var(--bad);" id="btnFinishSidebar">Завершить досрочно</button>
     <button class="btn btn-dark" style="width:100%" id="btnClearFav">Очистить избранное</button>
   </div>
@@ -406,8 +428,8 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
 <div class="sidebar-overlay" id="statsOverlay"></div>
 <div class="sidebar" id="statsSidebar">
   <div class="sidebar-header">
-    <div><h3>Статистика</h3></div>
-    <button class="close-btn" id="closeStatsBtn">
+    <h3>Статистика</h3>
+    <button class="icon-btn" id="closeStatsBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
   </div>
@@ -424,21 +446,25 @@ body:not(.is-telegram) .tg-only-btn{display:none !important;}
   </div>
 </div>
 
-<!-- Share canvas (hidden) -->
 <canvas id="shareCanvas" style="display:none;"></canvas>
 
 <script>
-/* =========================================================
-   PART 3/3 — app.js
-   ========================================================= */
 'use strict';
 
-/* ---------- Telegram ---------- */
+/* ============================================================
+   TELEGRAM INIT
+   ============================================================ */
 const tg = window.Telegram?.WebApp;
 const isTelegram = !!tg;
+
 if (isTelegram) {
-  tg.ready(); tg.expand();
+  tg.ready();
+  tg.expand();
   document.body.classList.add('is-telegram');
+  try { if (tg.setHeaderColor) tg.setHeaderColor('#141414'); } catch(e){}
+  try { if (tg.setBackgroundColor) tg.setBackgroundColor('#0a0a0a'); } catch(e){}
+  try { if (tg.setBottomBarColor) tg.setBottomBarColor('#141414'); } catch(e){}
+
   const user = tg.initDataUnsafe?.user;
   if (user) {
     const userBlock = document.getElementById('userBlock');
@@ -448,10 +474,11 @@ if (isTelegram) {
     userBlock.style.display = 'flex';
     const name = (user.first_name || '') + (user.last_name ? ' ' + user.last_name : '');
     nameEl.textContent = name || 'Без имени';
-    idEl.textContent = 'ID: ' + user.id;
+    idEl.textContent = (user.username ? '@' + user.username + ' · ' : '') + 'ID: ' + user.id;
     if (user.photo_url) avatarEl.innerHTML = `<img src="${user.photo_url}" alt="Avatar">`;
     else avatarEl.textContent = (user.first_name || '?')[0].toUpperCase();
   }
+
   if (tg.BackButton && typeof tg.BackButton.onClick === 'function') {
     tg.BackButton.onClick(() => {
       const s1 = document.getElementById('sidebar');
@@ -461,9 +488,51 @@ if (isTelegram) {
       else tg.close();
     });
   }
+
+  // #3 theme sync
+  function applyTelegramTheme() {
+    const p = tg.themeParams || {};
+    const scheme = tg.colorScheme || 'dark';
+    document.documentElement.setAttribute('data-scheme', scheme);
+    if (scheme === 'light') {
+      document.documentElement.style.setProperty('--bg', p.bg_color || '#ffffff');
+      document.documentElement.style.setProperty('--panel', p.secondary_bg_color || '#f7f7f7');
+      document.documentElement.style.setProperty('--panel2', p.secondary_bg_color || '#efefef');
+      document.documentElement.style.setProperty('--border', p.hint_color ? p.hint_color + '40' : '#ddd');
+      document.documentElement.style.setProperty('--text', p.text_color || '#111');
+      document.documentElement.style.setProperty('--muted', p.hint_color || '#666');
+      document.documentElement.style.setProperty('--accent', p.link_color || '#2f7bd6');
+      document.documentElement.style.setProperty('--btn-bg', p.button_color || '#2f7bd6');
+      document.documentElement.style.setProperty('--btn-text', p.button_text_color || '#fff');
+    } else {
+      document.documentElement.style.removeProperty('--bg');
+      document.documentElement.style.removeProperty('--panel');
+      document.documentElement.style.removeProperty('--panel2');
+      document.documentElement.style.removeProperty('--border');
+      document.documentElement.style.removeProperty('--text');
+      document.documentElement.style.removeProperty('--muted');
+      document.documentElement.style.removeProperty('--accent');
+      document.documentElement.style.removeProperty('--btn-bg');
+      document.documentElement.style.removeProperty('--btn-text');
+    }
+    try { if (tg.setHeaderColor) tg.setHeaderColor(p.secondary_bg_color || (scheme === 'light' ? '#f7f7f7' : '#141414')); } catch(e){}
+    try { if (tg.setBackgroundColor) tg.setBackgroundColor(p.bg_color || (scheme === 'light' ? '#ffffff' : '#0a0a0a')); } catch(e){}
+  }
+  applyTelegramTheme();
+  tg.onEvent('themeChanged', applyTelegramTheme);
+
+  // #1 closing confirmation
+  window.updateClosingConfirmation = () => {
+    try {
+      if (state.session) tg.enableClosingConfirmation();
+      else tg.disableClosingConfirmation();
+    } catch(e){}
+  };
 }
 
-/* ---------- Icons (all SVG) ---------- */
+/* ============================================================
+   ICONS
+   ============================================================ */
 const ICON = {
   star: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
   starFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
@@ -475,9 +544,18 @@ const ICON = {
   warn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   danger: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  print: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
+  stats: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  fire: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`,
+  brain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"/></svg>`,
+  target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
 };
 
-/* ---------- Constants ---------- */
+/* ============================================================
+   CONSTANTS & STATE
+   ============================================================ */
 const RAW_BASE = 'https://raw.githubusercontent.com';
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
@@ -485,19 +563,14 @@ const META_SUFFIX = '_meta';
 const HISTORY_KEY = 'x7f9_history_v1';
 const ERRORS_KEY = 'x7f9_errors_v1';
 const SRS_KEY = 'x7f9_srs_v1';
+const PERSONAL_TESTS_KEY = 'x7f9_personal_tests_v1';
+const CACHE_PREFIX = 'x7f9_cache_';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
 
-/* ---------- Runtime state ---------- */
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 
-/*
-   ЕДИНЫЙ ИСТОЧНИК ИСТИНЫ:
-   state.session.answers[qi] = number[] (индексы выбранных опций)
-   state.session.checked[qi] = boolean (проверен ли)
-   Статистика ВЫЧИСЛЯЕТСЯ через getStats() — не хранится отдельно.
-*/
 let state = {
   favorites: {},
   settings: {
@@ -511,12 +584,22 @@ let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRem
 let navWindowStart = 0, navWindowEnd = 0;
 let currentCardIndex = -1;
 
-/* ---------- Utils ---------- */
+/* ============================================================
+   UTILS
+   ============================================================ */
 function shuffle(arr){ const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function fmtTime(sec){ const m = Math.floor(sec/60), s = sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
 function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
-function nowISO(){ return new Date().toISOString(); }
 function todayKey(){ return new Date().toISOString().slice(0,10); }
+function uid(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function haptic(type, style){
+  if (!tg?.HapticFeedback) return;
+  try {
+    if (type === 'impact') tg.HapticFeedback.impactOccurred(style || 'light');
+    else if (type === 'notify') tg.HapticFeedback.notificationOccurred(style || 'success');
+    else if (type === 'select') tg.HapticFeedback.selectionChanged();
+  } catch(e){}
+}
 
 function fetchJson(url){
   const ctrl = new AbortController();
@@ -527,15 +610,14 @@ function fetchJson(url){
 }
 function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/main/${file}`); }
 
-/* ---------- Parse ---------- */
+/* ============================================================
+   PARSE
+   ============================================================ */
 function parse(raw){
   const out = [];
   let dropped = 0;
   if (Array.isArray(raw) && raw.length && typeof raw[0] === 'object' && raw[0].q){
-    return raw.map(q => ({
-      ...q,
-      correct: q.correctSet ? q.correctSet[0] : (q.correct ?? -1)
-    }));
+    return raw.map(q => ({ ...q, correct: q.correctSet ? q.correctSet[0] : (q.correct ?? -1) }));
   }
   const text = Array.isArray(raw) ? raw.join('\n') : String(raw);
   const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
@@ -555,7 +637,6 @@ function parse(raw){
   if (dropped > 0) console.warn(`[parse] Отброшено вопросов без корректных вариантов: ${dropped}`);
   return out;
 }
-
 function isMulti(q){ return q.correctSet.length > 1; }
 function normalizeSelected(val){ if (val===undefined||val===null||val===-1) return []; return Array.isArray(val) ? val.slice() : [val]; }
 function isCorrectAnswer(q, selectedArr){
@@ -565,7 +646,9 @@ function isCorrectAnswer(q, selectedArr){
   return q.correctSet.every(i => s.has(i));
 }
 
-/* ---------- DB load ---------- */
+/* ============================================================
+   DB LOAD
+   ============================================================ */
 function mergeUniversities(base, delta){
   const res = JSON.parse(JSON.stringify(base||[]));
   for (const u of delta||[]){
@@ -610,9 +693,19 @@ async function loadDatabase(){
   return merged;
 }
 async function loadTestData(id){
+  // personal test?
+  const personal = loadPersonalTests();
+  if (personal[id]) return { id, title: personal[id].title, questions: personal[id].questions };
+  // cache?
+  const cached = localStorage.getItem(CACHE_PREFIX + id);
+  if (cached) { try { return JSON.parse(cached); } catch(e){} }
   const meta = DB && DB.tests ? DB.tests[id] : null;
   if (!meta) throw new Error('Тест не найден в базе');
-  if (!meta.parts) return fetchRaw(meta.repo, meta.file);
+  if (!meta.parts){
+    const data = await fetchRaw(meta.repo, meta.file);
+    try { localStorage.setItem(CACHE_PREFIX + id, JSON.stringify(data)); } catch(e){}
+    return data;
+  }
   const parts = [];
   for (const p of meta.parts) parts.push(await fetchRaw(meta.repo, p));
   const merged = { id, title: parts[0]?.title||'', questions: [], raw: [] };
@@ -620,6 +713,7 @@ async function loadTestData(id){
     if (p.questions) merged.questions.push(...p.questions);
     if (p.raw) merged.raw.push(...p.raw);
   }
+  try { localStorage.setItem(CACHE_PREFIX + id, JSON.stringify(merged)); } catch(e){}
   return merged;
 }
 function applyTitles(testTitle){
@@ -628,9 +722,98 @@ function applyTitles(testTitle){
   else { document.title = site; document.querySelector('.header-title').textContent = site; }
 }
 
-/* ---------- Save / restore ---------- */
-function getSaveKey(){ return CURRENT_TEST_ID ? (SESSION_PREFIX + CURRENT_TEST_ID) : (SESSION_PREFIX + 'default'); }
+/* ============================================================
+   PERSONAL TESTS (import RAW)
+   ============================================================ */
+function loadPersonalTests(){
+  try { return JSON.parse(localStorage.getItem(PERSONAL_TESTS_KEY) || '{}'); } catch { return {}; }
+}
+function savePersonalTests(obj){
+  try { localStorage.setItem(PERSONAL_TESTS_KEY, JSON.stringify(obj)); } catch {}
+}
+function importPersonalTest(title, rawText){
+  let questions;
+  try {
+    const trimmed = rawText.trim();
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      const json = JSON.parse(trimmed);
+      questions = parse(json);
+    } else {
+      questions = parse(rawText);
+    }
+  } catch(e){ return { ok:false, error:'Не удалось разобрать файл: ' + e.message }; }
+  if (!questions.length) return { ok:false, error:'Не найдено ни одного вопроса с правильным ответом (+ или *).' };
+  const id = 'personal_' + uid();
+  const personal = loadPersonalTests();
+  personal[id] = { title: title || 'Мой тест', questions, created: new Date().toISOString() };
+  savePersonalTests(personal);
+  return { ok:true, id, count: questions.length };
+}
+function renderPersonalTests(){
+  const container = document.getElementById('personalTestsContainer');
+  const personal = loadPersonalTests();
+  const ids = Object.keys(personal);
+  if (!ids.length){ container.innerHTML = ''; return; }
+  const details = document.createElement('details');
+  details.className = 'test-dropdown'; details.open = true;
+  details.innerHTML = `<summary>Мои тесты (${ids.length})</summary><div class="test-list" id="innerPersonalList"></div>`;
+  const list = details.querySelector('#innerPersonalList');
+  ids.forEach(id => {
+    const t = personal[id];
+    const row = document.createElement('div');
+    row.className = 'test-item-row';
+    row.innerHTML = `<div style="overflow:hidden;padding-right:8px;flex:1;"><div class="title">${escapeHtml(t.title)}<span class="personal-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>только вы</span></div><div class="meta">Вопросов: ${t.questions.length}</div></div><button class="icon-btn" data-del="${id}" style="background:none;border:none;color:var(--bad);cursor:pointer;padding:4px;display:flex;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`;
+    row.querySelector('.title').onclick = async (e) => {
+      e.stopPropagation();
+      if (state.session){
+        const ok = await uiConfirm({ title:'Открыть тест?', text:'Текущий прогресс будет сохранён.', icon:'warn', okText:'Открыть', cancelText:'Отмена' });
+        if (!ok) return;
+      }
+      await openPersonalTest(id);
+    };
+    row.querySelector('.meta').onclick = row.querySelector('.title').onclick;
+    row.querySelector('[data-del]').onclick = async (e) => {
+      e.stopPropagation();
+      const ok = await uiConfirm({ title:'Удалить тест?', text:'«' + t.title + '» будет удалён безвозвратно.', icon:'danger', okText:'Удалить', cancelText:'Отмена', danger:true });
+      if (!ok) return;
+      const p = loadPersonalTests(); delete p[id]; savePersonalTests(p);
+      renderPersonalTests();
+    };
+    list.appendChild(row);
+  });
+  container.innerHTML = ''; container.appendChild(details);
+}
+async function openPersonalTest(id){
+  const personal = loadPersonalTests();
+  const t = personal[id];
+  if (!t) return;
+  CURRENT_TEST_ID = id;
+  CURRENT_TEST_TITLE = t.title;
+  applyTitles(CURRENT_TEST_TITLE);
+  QUESTIONS = t.questions;
+  TOTAL = QUESTIONS.length;
+  state = {
+    favorites: {},
+    settings: {
+      answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA,
+      testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0,
+      questionTimerSec: state.settings.questionTimerSec, frozenOrder: null,
+      rangeFrom: 1, rangeTo: 0
+    },
+    session: null
+  };
+  updateStats();
+  document.getElementById('sideMaxQ').textContent = TOTAL;
+  document.getElementById('sideQCount').value = '';
+  document.getElementById('sideQCount').max = TOTAL;
+  await startSession();
+  closeSidebar();
+}
 
+/* ============================================================
+   SAVE / RESTORE (localStorage + CloudStorage)
+   ============================================================ */
+function getSaveKey(){ return CURRENT_TEST_ID ? (SESSION_PREFIX + CURRENT_TEST_ID) : (SESSION_PREFIX + 'default'); }
 let _saveTimer = null;
 function saveStateSync(){
   if (_saveTimer) return;
@@ -666,24 +849,92 @@ function saveSessionMeta(){
     }));
   } catch(e){}
 }
-function saveToCloud(){
-  if (!(tg && tg.CloudStorage) || !CURRENT_TEST_ID) return;
-  try {
-    const lightRaw = localStorage.getItem(getSaveKey());
-    if (!lightRaw) return;
-    const full = JSON.parse(lightRaw);
-    const metaRaw = localStorage.getItem(getSaveKey()+META_SUFFIX);
-    if (metaRaw){
-      const meta = JSON.parse(metaRaw);
-      full.session = { ...(full.session||{}), order: meta.order, qShuffledOpts: meta.qShuffledOpts };
-    }
-    tg.CloudStorage.setItem(getSaveKey(), JSON.stringify(full), () => {});
-  } catch(e){}
-}
-/* БАГ №10 ИСПРАВЛЕН: единый порядок — сначала meta, потом light, потом cloud */
-function flushSaveNow(){ saveSessionMeta(); saveStateImmediate(); saveToCloud(); }
+function flushSaveNow(){ saveSessionMeta(); saveStateImmediate(); syncAllToCloud(); }
 
-/* ---------- Stats (вычисляемая, единый источник) ---------- */
+/* ============================================================
+   #13 CLOUD STORAGE SYNC (chunked)
+   ============================================================ */
+const CLOUD_CHUNK = 3800;
+async function cloudSet(key, value){
+  if (!(tg && tg.CloudStorage)) return;
+  return new Promise(resolve => {
+    try { tg.CloudStorage.setItem(key, value, () => resolve()); }
+    catch(e){ resolve(); }
+  });
+}
+async function cloudGet(key){
+  if (!(tg && tg.CloudStorage)) return null;
+  return new Promise(resolve => {
+    try { tg.CloudStorage.getItem(key, (err, val) => resolve(err ? null : val)); }
+    catch(e){ resolve(null); }
+  });
+}
+async function cloudRemove(key){
+  if (!(tg && tg.CloudStorage)) return;
+  return new Promise(resolve => {
+    try { tg.CloudStorage.removeItem(key, () => resolve()); }
+    catch(e){ resolve(); }
+  });
+}
+async function cloudSetChunked(prefix, json){
+  const chunks = [];
+  for (let i=0;i<json.length;i+=CLOUD_CHUNK) chunks.push(json.slice(i, i+CLOUD_CHUNK));
+  // get old count
+  const oldCount = Number(await cloudGet(prefix + '_count') || 0);
+  await cloudSet(prefix + '_count', String(chunks.length));
+  for (let i=0;i<chunks.length;i++) await cloudSet(prefix + '_' + i, chunks[i]);
+  // clean up old extra chunks
+  for (let i=chunks.length;i<oldCount;i++) await cloudRemove(prefix + '_' + i);
+}
+async function cloudGetChunked(prefix){
+  const count = Number(await cloudGet(prefix + '_count') || 0);
+  if (!count) return null;
+  const parts = [];
+  for (let i=0;i<count;i++){
+    const p = await cloudGet(prefix + '_' + i);
+    if (p === null) return null;
+    parts.push(p);
+  }
+  return parts.join('');
+}
+async function syncAllToCloud(){
+  if (!(tg && tg.CloudStorage)) return;
+  try {
+    await Promise.all([
+      cloudSetChunked('x7f9_sync_errors', JSON.stringify(loadErrorBank())),
+      cloudSetChunked('x7f9_sync_srs', JSON.stringify(loadSrs())),
+      cloudSetChunked('x7f9_sync_history', JSON.stringify(loadHistory())),
+      cloudSetChunked('x7f9_sync_favorites', JSON.stringify(state.favorites || {})),
+      cloudSetChunked('x7f9_sync_settings', JSON.stringify(state.settings || {})),
+      cloudSetChunked('x7f9_sync_personal', JSON.stringify(loadPersonalTests())),
+    ]);
+  } catch(e){ console.warn('Cloud sync failed:', e); }
+}
+async function syncAllFromCloud(){
+  if (!(tg && tg.CloudStorage)) return false;
+  try {
+    const [errRaw, srsRaw, histRaw, favRaw, setRaw, persRaw] = await Promise.all([
+      cloudGetChunked('x7f9_sync_errors'),
+      cloudGetChunked('x7f9_sync_srs'),
+      cloudGetChunked('x7f9_sync_history'),
+      cloudGetChunked('x7f9_sync_favorites'),
+      cloudGetChunked('x7f9_sync_settings'),
+      cloudGetChunked('x7f9_sync_personal'),
+    ]);
+    let changed = false;
+    if (errRaw){ try { localStorage.setItem(ERRORS_KEY, errRaw); changed=true; } catch(e){} }
+    if (srsRaw){ try { localStorage.setItem(SRS_KEY, srsRaw); changed=true; } catch(e){} }
+    if (histRaw){ try { localStorage.setItem(HISTORY_KEY, histRaw); changed=true; } catch(e){} }
+    if (favRaw){ try { const f = JSON.parse(favRaw); if (Object.keys(f).length) { state.favorites = f; changed=true; } } catch(e){} }
+    if (setRaw){ try { const s = JSON.parse(setRaw); state.settings = { ...state.settings, ...s }; changed=true; } catch(e){} }
+    if (persRaw){ try { localStorage.setItem(PERSONAL_TESTS_KEY, persRaw); changed=true; } catch(e){} }
+    return changed;
+  } catch(e){ console.warn('Cloud restore failed:', e); return false; }
+}
+
+/* ============================================================
+   STATS
+   ============================================================ */
 function getStats(){
   if (!state.session) return { answered:0, good:0, bad:0, total:0 };
   const order = state.session.order;
@@ -708,7 +959,9 @@ function updateStats(){
   if (state.session) updateNavButtonCurrent();
 }
 
-/* ---------- Nav grid ---------- */
+/* ============================================================
+   NAV GRID
+   ============================================================ */
 function updateNavButtonCurrent(){
   if (!state.session) return;
   const grid = document.getElementById('navGrid');
@@ -733,9 +986,8 @@ function renderNavGrid(){
   while (pos<navWindowStart && navWindowStart>0) navWindowStart = Math.max(0, navWindowStart-NAV_WINDOW);
   if (pos<navWindowStart) navWindowStart = Math.max(0, Math.floor(pos/NAV_WINDOW)*NAV_WINDOW);
   if (pos>=navWindowEnd) navWindowEnd = Math.min(total, Math.ceil((pos+1)/NAV_WINDOW)*NAV_WINDOW);
-  const start = navWindowStart, end = navWindowEnd;
   const frag = document.createDocumentFragment();
-  for (let i=start;i<end;i++){
+  for (let i=navWindowStart;i<navWindowEnd;i++){
     const qIndex = state.session.order[i];
     const btn = document.createElement('button');
     btn.className='nav-btn'; btn.dataset.qi=qIndex; btn.dataset.idx=i;
@@ -783,7 +1035,9 @@ function maybeRerenderNav(){
   }, { passive:true });
 })();
 
-/* ---------- Cards ---------- */
+/* ============================================================
+   CARDS
+   ============================================================ */
 function buildCardShell(qIndex){
   const card = document.createElement('div');
   card.className='card'; card.id='card-'+qIndex; card.dataset.qi=qIndex;
@@ -802,8 +1056,6 @@ function ensureChunkAround(idx){
   if (!state.session) return;
   if (idx >= (state.session.renderedCount||0) - 20 && (state.session.renderedCount||0) < state.session.order.length) appendCardChunk(CHUNK_SIZE);
 }
-
-/* БАГ №8 ИСПРАВЛЕН: переключаем только предыдущую и новую карточку */
 function scrollToCard(idx){
   if (!state.session) return;
   ensureChunkAround(idx);
@@ -817,7 +1069,6 @@ function scrollToCard(idx){
   currentCardIndex = idx;
   renderCardAt(idx); renderCardAt(idx-1); renderCardAt(idx+1);
 }
-
 function renderCardAt(idx){
   if (!state.session || idx<0 || idx>=state.session.order.length) return;
   const qIndex = state.session.order[idx];
@@ -828,7 +1079,6 @@ function renderCardAt(idx){
   const selectedArr = normalizeSelected(state.session.answers[qIndex]);
   const isLast = idx === state.session.order.length-1, isActive = idx === state.session.pos;
   const multi = isMulti(q), hasQuestionTimer = state.settings.questionTimerSec>0;
-
   let opts = q.opts.map((text,i) => ({ text, originalIdx:i }));
   if (state.settings.shuffleA){
     if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
@@ -836,7 +1086,6 @@ function renderCardAt(idx){
     opts = state.session.qShuffledOpts[qIndex];
   }
   const explanation = q.explanation ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
-
   card.innerHTML = `
     <div class="q-header">
       <div class="q-titles"><div class="q-num">Вопрос ${idx+1} из ${state.session.order.length}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
@@ -863,7 +1112,6 @@ function renderCardAt(idx){
   card.dataset.rendered='1';
   attachEventsForCard(card, qIndex, idx);
 }
-
 function renderAllQuestions(){
   const area = document.getElementById('quizArea');
   if (!state.session || state.session.pos >= state.session.order.length){ area.innerHTML=''; renderResult(); return; }
@@ -874,13 +1122,11 @@ function renderAllQuestions(){
   renderCardAt(state.session.pos); renderCardAt(state.session.pos-1); renderCardAt(state.session.pos+1);
   scrollToCard(state.session.pos); startQuestionTimer();
 }
-
-/* БАГ №1 ИСПРАВЛЕН: мультивыбор в answerNow больше не закрывает вопрос при неверном клике */
 function attachEventsForCard(card, qIndex, idx){
   const starBtn = card.querySelector('.star-btn');
   if (starBtn) starBtn.onclick = () => {
     if (state.favorites[qIndex]) delete state.favorites[qIndex]; else state.favorites[qIndex]=true;
-    saveStateSync(); updateStats();
+    saveStateSync(); updateStats(); syncAllToCloud();
     starBtn.innerHTML = state.favorites[qIndex]?ICON.starFilled:ICON.star;
     starBtn.classList.toggle('active', !!state.favorites[qIndex]);
   };
@@ -889,13 +1135,11 @@ function attachEventsForCard(card, qIndex, idx){
     const ok = await uiConfirm({ title:'Завершить тест?', text:'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.', icon:'danger', okText:'Завершить', cancelText:'Продолжить', danger:true });
     if (ok) renderResult();
   };
-
   card.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
       const qi = Number(btn.dataset.q), origIdx = Number(btn.dataset.orig), multi = btn.dataset.multi==='1', q = QUESTIONS[qi];
       if (state.session.checked?.[qi]) return;
-      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-
+      haptic('select');
       if (state.settings.answerNow){
         if (multi){
           let current = normalizeSelected(state.session.answers[qi]);
@@ -905,13 +1149,13 @@ function attachEventsForCard(card, qIndex, idx){
           saveStateImmediate();
           card.querySelectorAll('.opt').forEach(b => b.classList.toggle('selected', current.includes(Number(b.dataset.orig))));
           updateStats();
-          // Автопроверка только когда выбрано РОВНО столько, сколько правильных
           if (current.length === q.correctSet.length){
             if (!state.session.checked) state.session.checked = {};
             state.session.checked[qi] = true;
+            const ok = isCorrectAnswer(q, current);
             saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qi); updateStats(); updateNavButtonByQi(qi);
-            recordSrsAnswer(qi, isCorrectAnswer(q, current));
-            updateErrorBank(qi, isCorrectAnswer(q, current));
+            haptic('notify', ok ? 'success' : 'error');
+            recordSrsAnswer(qi, ok); updateErrorBank(qi, ok); syncAllToCloud();
           }
           return;
         }
@@ -920,11 +1164,10 @@ function attachEventsForCard(card, qIndex, idx){
         state.session.checked[qi] = true;
         const ok = isCorrectAnswer(q, [origIdx]);
         saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qi); updateStats(); updateNavButtonByQi(qi);
-        recordSrsAnswer(qi, ok); updateErrorBank(qi, ok);
+        haptic('notify', ok ? 'success' : 'error');
+        recordSrsAnswer(qi, ok); updateErrorBank(qi, ok); syncAllToCloud();
         return;
       }
-
-      // Экзамен: выбор без проверки
       let current = normalizeSelected(state.session.answers[qi]);
       if (multi){ if (current.includes(origIdx)) current = current.filter(i => i!==origIdx); else current = current.concat([origIdx]).sort((a,b)=>a-b); }
       else current = [origIdx];
@@ -934,7 +1177,6 @@ function attachEventsForCard(card, qIndex, idx){
       updateStats(); updateNavButtonByQi(qi);
     };
   });
-
   const checkBtn = card.querySelector('.check-multi');
   if (checkBtn) checkBtn.onclick = () => {
     const q = QUESTIONS[qIndex], current = normalizeSelected(state.session.answers[qIndex]);
@@ -943,10 +1185,10 @@ function attachEventsForCard(card, qIndex, idx){
     state.session.checked[qIndex] = true;
     const ok = isCorrectAnswer(q, current);
     saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qIndex); updateStats(); updateNavButtonByQi(qIndex);
-    recordSrsAnswer(qIndex, ok); updateErrorBank(qIndex, ok);
+    haptic('notify', ok ? 'success' : 'error');
+    recordSrsAnswer(qIndex, ok); updateErrorBank(qIndex, ok); syncAllToCloud();
     checkBtn.remove();
   };
-
   const nextBtn = card.querySelector('.next-btn');
   if (nextBtn) nextBtn.onclick = async () => {
     const qi = state.session.order[idx];
@@ -963,7 +1205,6 @@ function attachEventsForCard(card, qIndex, idx){
     } else renderResult();
   };
 }
-
 function applyAnswerStyles(qIndex){
   const card = document.getElementById('card-'+qIndex); if (!card) return;
   const q = QUESTIONS[qIndex];
@@ -973,7 +1214,6 @@ function applyAnswerStyles(qIndex){
     else { opt.classList.remove('selected','correct'); opt.classList.add('wrong'); }
   });
   const checkBtn = card.querySelector('.check-multi'); if (checkBtn) checkBtn.remove();
-  // Показать объяснение, если есть
   if (q.explanation && !card.querySelector('.explanation-box')){
     const box = document.createElement('div');
     box.className = 'explanation-box';
@@ -982,8 +1222,6 @@ function applyAnswerStyles(qIndex){
     if (optsList) optsList.after(box);
   }
 }
-
-/* БАГ №6 ИСПРАВЛЕН: таймер привязан к qIndex */
 function startQuestionTimer(){
   stopQuestionTimer();
   if (!state.settings.questionTimerSec || !state.session) return;
@@ -1008,9 +1246,9 @@ function autoFailQuestion(qi){
   if (!state.session || state.session.checked?.[qi]) return;
   if (!state.session.checked) state.session.checked = {};
   state.session.checked[qi] = true;
-  const current = normalizeSelected(state.session.answers[qi]);
   saveStateSync(); updateStats(); updateNavButtonByQi(qi); applyAnswerStyles(qi);
-  recordSrsAnswer(qi, false); updateErrorBank(qi, false);
+  haptic('notify', 'error');
+  recordSrsAnswer(qi, false); updateErrorBank(qi, false); syncAllToCloud();
   const idx = state.session.order.indexOf(qi);
   const next = idx + 1;
   if (next < state.session.order.length){
@@ -1019,7 +1257,9 @@ function autoFailQuestion(qi){
   } else renderResult();
 }
 
-/* ---------- Result ---------- */
+/* ============================================================
+   RESULT
+   ============================================================ */
 function renderResult(){
   stopTimer(); stopQuestionTimer();
   const stats = getStats();
@@ -1028,19 +1268,18 @@ function renderResult(){
   const grade = pct>=90?'5':pct>=75?'4':pct>=60?'3':'2';
   const finishedSession = state.session;
   const skipped = total - stats.answered;
-
-  // History
   appendHistory({
     testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
-    date: nowISO(), total, good: stats.good, bad: stats.bad, skipped,
+    date: new Date().toISOString(), total, good: stats.good, bad: stats.bad, skipped,
     time: timeRemaining, pct
   });
-
   state.session = null;
-  saveStateSync(); saveToCloud(); applyTitles(null);
+  saveStateSync(); syncAllToCloud(); applyTitles(null);
+  if (window.updateClosingConfirmation) window.updateClosingConfirmation();
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
   document.getElementById('navGrid').innerHTML='';
+  haptic('impact', 'medium');
 
   const area = document.getElementById('quizArea');
   area.innerHTML = `
@@ -1058,7 +1297,7 @@ function renderResult(){
         ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">Повторить ошибки (${stats.bad})</button>`:''}
         ${skipped>0?`<button class="btn btn-dark" id="resSkipped">Повторить пропущенные (${skipped})</button>`:''}
         <button class="btn btn-dark" id="resShare">${ICON.share} Поделиться</button>
-        <button class="btn btn-dark" id="resPrint">Печать</button>
+        <button class="btn btn-dark" id="resPrint">${ICON.download} Скачать HTML</button>
       </div>
     </div>`;
   document.getElementById('resRestart').onclick = () => startSession();
@@ -1079,16 +1318,19 @@ function renderResult(){
     if (sk.length) startSession(sk);
   };
   document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total);
-  document.getElementById('resPrint').onclick = () => window.print();
+  document.getElementById('resPrint').onclick = () => downloadTestAsHtml();
   updateStats();
 }
 
-/* ---------- Session ---------- */
+/* ============================================================
+   SESSION
+   ============================================================ */
 async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
   stopTimer(); stopQuestionTimer();
   document.getElementById('progressContainer').classList.remove('hidden');
   document.getElementById('navContainer').classList.remove('hidden');
+  if (window.updateClosingConfirmation) window.updateClosingConfirmation();
 
   if (restore && state.session){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
@@ -1098,7 +1340,6 @@ async function startSession(customOrder = null, restore = false){
     renderAllQuestions(); updateStats(); renderNavGrid();
     return;
   }
-
   let order = customOrder;
   if (!order){
     if (state.settings.shuffleQ){
@@ -1106,15 +1347,12 @@ async function startSession(customOrder = null, restore = false){
         state.settings.frozenOrder = shuffle(QUESTIONS.map((_,i)=>i));
       order = state.settings.frozenOrder.slice();
     } else order = QUESTIONS.map((_,i)=>i);
-
-    // БАГ №4 ИСПРАВЛЕН: сначала диапазон, потом лимит
     const { from, to } = computeClampedRange();
     order = order.slice(from-1, to);
     const limit = state.settings.questionLimit > 0 ? Math.min(state.settings.questionLimit, order.length) : order.length;
     order = order.slice(0, limit);
   }
   if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
-
   navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
   state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0 };
   timeRemaining = state.settings.testTimerMinutes*60;
@@ -1122,7 +1360,6 @@ async function startSession(customOrder = null, restore = false){
   document.getElementById('timerDisplay').classList.remove('warn');
   saveStateImmediate(); saveSessionMeta(); startTimer(); renderAllQuestions(); updateStats(); renderNavGrid();
 }
-
 function startTimer(){
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
@@ -1134,8 +1371,6 @@ function startTimer(){
   }, 1000);
 }
 function stopTimer(){ clearInterval(timerInterval); }
-
-/* БАГ №12 ИСПРАВЛЕН: чистая функция без мутации */
 function computeClampedRange(){
   const max = TOTAL || 1;
   let from = Number(state.settings.rangeFrom) || 1;
@@ -1145,10 +1380,10 @@ function computeClampedRange(){
   return { from, to };
 }
 
-/* ---------- Error bank (п.1) ---------- */
-function loadErrorBank(){
-  try { return JSON.parse(localStorage.getItem(ERRORS_KEY)||'{}'); } catch { return {}; }
-}
+/* ============================================================
+   ERROR BANK
+   ============================================================ */
+function loadErrorBank(){ try { return JSON.parse(localStorage.getItem(ERRORS_KEY)||'{}'); } catch { return {}; } }
 function saveErrorBank(bank){ try { localStorage.setItem(ERRORS_KEY, JSON.stringify(bank)); } catch {} }
 function updateErrorBank(qi, ok){
   if (!CURRENT_TEST_ID) return;
@@ -1156,7 +1391,7 @@ function updateErrorBank(qi, ok){
   if (!bank[CURRENT_TEST_ID]) bank[CURRENT_TEST_ID] = {};
   const key = String(qi);
   if (!ok) bank[CURRENT_TEST_ID][key] = (bank[CURRENT_TEST_ID][key]||0) + 1;
-  else if (bank[CURRENT_TEST_ID][key]){ delete bank[CURRENT_TEST_ID][key]; }
+  else if (bank[CURRENT_TEST_ID][key]) delete bank[CURRENT_TEST_ID][key];
   saveErrorBank(bank);
 }
 function getErrorQuestions(testId){
@@ -1165,7 +1400,9 @@ function getErrorQuestions(testId){
   return Object.keys(t).map(Number);
 }
 
-/* ---------- SRS (п.7) ---------- */
+/* ============================================================
+   SRS (global, works across all tests)
+   ============================================================ */
 function loadSrs(){ try { return JSON.parse(localStorage.getItem(SRS_KEY)||'{}'); } catch { return {}; } }
 function saveSrs(d){ try { localStorage.setItem(SRS_KEY, JSON.stringify(d)); } catch {} }
 function srsKey(testId, qi){ return testId + ':' + qi; }
@@ -1183,27 +1420,92 @@ function recordSrsAnswer(qi, ok){
   db[key] = card;
   saveSrs(db);
 }
-function getSrsDue(testId){
+function getSrsDueGlobal(){
+  const db = loadSrs(), today = todayKey();
+  const byTest = {};
+  for (const k in db){
+    const c = db[k];
+    if (c.due > today) continue;
+    const idx = k.indexOf(':');
+    const testId = k.slice(0, idx);
+    const qi = Number(k.slice(idx+1));
+    if (!byTest[testId]) byTest[testId] = [];
+    byTest[testId].push(qi);
+  }
+  return byTest;
+}
+function getSrsDueForTest(testId){
   const db = loadSrs(), today = todayKey(), out = [];
   for (const k in db){
     if (!k.startsWith(testId+':')) continue;
-    const c = db[k];
-    if (c.due <= today) out.push(Number(k.split(':')[1]));
+    if (db[k].due <= today) out.push(Number(k.split(':')[1]));
   }
   return out;
 }
 
-/* ---------- History (п.2) ---------- */
+/* ============================================================
+   HISTORY
+   ============================================================ */
 function loadHistory(){ try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); } catch { return []; } }
 function appendHistory(entry){
   const h = loadHistory(); h.unshift(entry);
   if (h.length > 200) h.length = 200;
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch {}
 }
+
+/* ============================================================
+   STREAK & ACHIEVEMENTS
+   ============================================================ */
+function updateStreak(){
+  const key = 'x7f9_streak_v1';
+  let data = { days: [], last: null };
+  try { data = JSON.parse(localStorage.getItem(key) || '{"days":[],"last":null}'); } catch {}
+  const today = todayKey();
+  if (data.last === today) return data;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yKey = yesterday.toISOString().slice(0,10);
+  if (data.last === yKey){ data.days.push(today); }
+  else if (!data.days.includes(today)){ data.days = [today]; }
+  data.last = today;
+  data.days = data.days.slice(-365);
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+  return data;
+}
+function getStreak(){
+  const key = 'x7f9_streak_v1';
+  let data = { days: [], last: null };
+  try { data = JSON.parse(localStorage.getItem(key) || '{"days":[],"last":null}'); } catch {}
+  let streak = 0;
+  const days = new Set(data.days);
+  const d = new Date();
+  for (let i=0;i<365;i++){
+    const k = d.toISOString().slice(0,10);
+    if (days.has(k)) streak++;
+    else if (i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+const ACHIEVEMENTS = [
+  { id:'first_test', title:'Первый шаг', icon:'target', check:(h) => h.length>=1 },
+  { id:'ten_tests', title:'10 тестов', icon:'trophy', check:(h) => h.length>=10 },
+  { id:'perfect', title:'Идеально', icon:'starFilled', check:(h) => h.some(e => e.pct===100) },
+  { id:'streak_3', title:'3 дня', icon:'fire', check:() => getStreak()>=3 },
+  { id:'streak_7', title:'Неделя', icon:'fire', check:() => getStreak()>=7 },
+  { id:'errors_cleared', title:'Чистовик', icon:'brain', check:() => {
+    const bank = loadErrorBank();
+    return Object.keys(bank).length>0 && Object.values(bank).every(t => Object.keys(t).length===0);
+  }},
+  { id:'hundred_q', title:'100 вопросов', icon:'check', check:(h) => h.reduce((s,e)=>s+(e.total||0),0)>=100 },
+];
+
+/* ============================================================
+   STATS VIEW (extended)
+   ============================================================ */
 function renderStatsView(){
   const view = document.getElementById('statsView');
   const h = loadHistory();
-  const byTest = {};
+  const byTest = {}, bySubject = {};
   for (const e of h){
     if (!byTest[e.testId]) byTest[e.testId] = { title:e.title, attempts:0, best:0, avg:0, sum:0 };
     const t = byTest[e.testId];
@@ -1214,6 +1516,13 @@ function renderStatsView(){
   const last10 = h.slice(0,10).reverse();
   const errBank = loadErrorBank();
   const totalErrors = Object.values(errBank).reduce((s,t) => s + Object.keys(t).length, 0);
+  const dueGlobal = getSrsDueGlobal();
+  const totalDue = Object.values(dueGlobal).reduce((s,a) => s + a.length, 0);
+  const streak = getStreak();
+  const earned = new Set(ACHIEVEMENTS.filter(a => a.check(h)).map(a => a.id));
+  const totalAnswered = h.reduce((s,e) => s + (e.good||0) + (e.bad||0), 0);
+  const totalGood = h.reduce((s,e) => s + (e.good||0), 0);
+  const avgPct = h.length ? Math.round(h.reduce((s,e)=>s+e.pct,0)/h.length) : 0;
 
   view.innerHTML = `
     <div class="stat-card">
@@ -1221,81 +1530,207 @@ function renderStatsView(){
       <div class="stat-grid">
         <div class="stat-cell"><div class="v">${h.length}</div><div class="l">Попыток</div></div>
         <div class="stat-cell"><div class="v">${Object.keys(byTest).length}</div><div class="l">Тестов</div></div>
-        <div class="stat-cell"><div class="v" style="color:var(--bad)">${totalErrors}</div><div class="l">Ошибок в банке</div></div>
+        <div class="stat-cell"><div class="v">${avgPct}%</div><div class="l">Средний балл</div></div>
+        <div class="stat-cell"><div class="v">${totalAnswered}</div><div class="l">Ответов</div></div>
+        <div class="stat-cell"><div class="v" style="color:var(--bad)">${totalErrors}</div><div class="l">В банке ошибок</div></div>
+        <div class="stat-cell"><div class="v" style="color:var(--accent)">${totalDue}</div><div class="l">К повторению</div></div>
       </div>
+    </div>
+    <div class="stat-card">
+      <h4>Стрик</h4>
+      <div class="streak-fire">${ICON.fire} ${streak} ${streak===1?'день':streak<5?'дня':'дней'}</div>
+      <div class="l" style="font-size:11px;color:var(--muted);margin-top:4px;">Заходите каждый день, чтобы сохранить серию</div>
     </div>
     ${last10.length?`
     <div class="stat-card">
       <h4>Последние 10 попыток</h4>
       <div class="chart-bar">${last10.map(e => `<div class="col ${e.pct>=75?'good':e.pct>=50?'':'bad'}" style="height:${Math.max(4,e.pct)}%" title="${e.pct}%"></div>`).join('')}</div>
     </div>`:''}
+    <div class="stat-card">
+      <h4>Точность</h4>
+      <div class="stat-grid">
+        <div class="stat-cell"><div class="v" style="color:var(--good)">${totalGood}</div><div class="l">Верных</div></div>
+        <div class="stat-cell"><div class="v" style="color:var(--bad)">${totalAnswered-totalGood}</div><div class="l">Неверных</div></div>
+      </div>
+    </div>
     ${Object.keys(byTest).length?`
     <div class="stat-card">
       <h4>По тестам</h4>
       ${Object.entries(byTest).map(([id,t]) => `
         <div class="history-row">
-          <span class="d" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">${escapeHtml(t.title||id)}</span>
-          <span class="r">${t.avg}% / ${t.attempts} поп.</span>
+          <span class="t">${escapeHtml(t.title||id)}</span>
+          <span class="r" style="flex-shrink:0">${t.avg}% · ${t.attempts}</span>
         </div>`).join('')}
     </div>`:''}
+    ${totalDue>0?`
+    <div class="stat-card">
+      <h4>К повторению сегодня</h4>
+      ${Object.entries(dueGlobal).map(([tid, arr]) => {
+        const title = byTest[tid]?.title || tid;
+        return `<div class="history-row"><span class="t">${escapeHtml(title)}</span><span class="r">${arr.length} вопр.</span></div>`;
+      }).join('')}
+    </div>`:''}
+    <div class="stat-card">
+      <h4>Достижения</h4>
+      <div class="badge-grid">
+        ${ACHIEVEMENTS.map(a => `<div class="badge ${earned.has(a.id)?'earned':''}">${ICON[a.icon]||ICON.trophy}<div>${escapeHtml(a.title)}</div></div>`).join('')}
+      </div>
+    </div>
     ${h.length?`
     <div class="stat-card">
-      <h4>История</h4>
+      <h4>История (последние 20)</h4>
       ${h.slice(0,20).map(e => `
         <div class="history-row">
           <span class="d">${new Date(e.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
-          <span class="r">${e.pct}% (${e.good}/${e.total})</span>
+          <span class="t">${escapeHtml(e.title||'')}</span>
+          <span class="r">${e.pct}%</span>
         </div>`).join('')}
     </div>`:`<div class="nav-empty">Пока нет пройденных тестов</div>`}
   `;
 }
 
-/* ---------- Share (п.9) ---------- */
+/* ============================================================
+   SHARE (fixed — shows modal with image for long-press save)
+   ============================================================ */
 function shareResult(pct, grade, stats, total){
   const canvas = document.getElementById('shareCanvas');
-  const W = 600, H = 400;
+  const W = 600, H = 420;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   // Background
-  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = '#141414'; ctx.fillRect(20,20,W-40,H-40);
-  ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.strokeRect(20,20,W-40,H-40);
+  const grad = ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#0a0a0a'); grad.addColorStop(1,'#1a1a2e');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+  // Card
+  ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(24,24,W-48,H-48);
+  ctx.strokeStyle = 'rgba(74,158,255,0.4)'; ctx.lineWidth = 2; ctx.strokeRect(24,24,W-48,H-48);
   // Title
-  ctx.fillStyle = '#4a9eff'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#4a9eff'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 20px system-ui';
-  const title = (CURRENT_TEST_TITLE||'Тест').slice(0,40);
-  ctx.fillText(title, W/2, 105);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 20px system-ui, sans-serif';
+  const title = (CURRENT_TEST_TITLE||'Тест').slice(0,36);
+  ctx.fillText(title, W/2, 108);
   // Grade
   ctx.fillStyle = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
-  ctx.font = 'bold 110px system-ui';
-  ctx.fillText(grade, W/2, 230);
+  ctx.font = 'bold 120px system-ui, sans-serif';
+  ctx.fillText(grade, W/2, 245);
   // Pct
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui';
-  ctx.fillText(pct + '% правильных', W/2, 275);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.fillText(pct + '% правильных', W/2, 290);
   // Stats
-  ctx.font = '16px system-ui'; ctx.fillStyle = '#888';
-  ctx.fillText(`Верно: ${stats.good}   Неверно: ${stats.bad}   Всего: ${total}`, W/2, 315);
+  ctx.font = '16px system-ui, sans-serif'; ctx.fillStyle = '#888';
+  ctx.fillText(`Верно: ${stats.good}   Неверно: ${stats.bad}   Всего: ${total}`, W/2, 330);
   // Footer
-  ctx.fillStyle = '#4a9eff'; ctx.font = '13px system-ui';
+  ctx.fillStyle = '#4a9eff'; ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.fillText('2026 Murad Khibievich', W/2, H-40);
 
   const dataUrl = canvas.toDataURL('image/png');
-  const fileName = 'result_' + (CURRENT_TEST_ID||'test') + '.png';
-
-  if (tg && tg.showPopup){
-    // Telegram: share via download + clipboard fallback
-    const a = document.createElement('a');
-    a.href = dataUrl; a.download = fileName; a.click();
-    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    uiAlert({ title:'Готово', text:'Картинка сохранена. Поделитесь ей из галереи.', icon:'info' });
-  } else {
-    const a = document.createElement('a');
-    a.href = dataUrl; a.download = fileName; a.click();
-  }
+  showShareModal(dataUrl);
+}
+function showShareModal(dataUrl){
+  const ov = document.getElementById('uiModal');
+  const iconEl = document.getElementById('uiModalIcon');
+  const titleEl = document.getElementById('uiModalTitle');
+  const textEl = document.getElementById('uiModalText');
+  const actionsEl = document.getElementById('uiModalActions');
+  iconEl.className = 'modal-icon';
+  iconEl.innerHTML = ICON.share;
+  titleEl.textContent = 'Поделиться результатом';
+  textEl.innerHTML = `
+    <img src="${dataUrl}" class="modal-image" alt="Результат" id="shareImage">
+    <div style="font-size:12px;color:var(--muted);line-height:1.5;">
+      <b>Долгое нажатие</b> на картинку → «Сохранить в галерею»<br>
+      или нажмите кнопку ниже, чтобы скачать
+    </div>`;
+  textEl.style.display = 'block';
+  actionsEl.innerHTML = '';
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-dark'; cancelBtn.textContent = 'Закрыть';
+  cancelBtn.onclick = () => ov.classList.remove('show');
+  actionsEl.appendChild(cancelBtn);
+  const dlBtn = document.createElement('button');
+  dlBtn.className = 'btn btn-accent'; dlBtn.innerHTML = ICON.download + ' Скачать';
+  dlBtn.onclick = () => {
+    try {
+      if (tg && tg.downloadFile){
+        // Bot API 8.0
+        const blob = dataURLToBlob(dataUrl);
+        const file = new File([blob], 'result.png', { type:'image/png' });
+        tg.downloadFile({ url: dataUrl, file_name: 'result.png' }, (accepted) => {
+          if (!accepted) fallbackDownload(dataUrl);
+        });
+      } else fallbackDownload(dataUrl);
+    } catch(e){ fallbackDownload(dataUrl); }
+  };
+  actionsEl.appendChild(dlBtn);
+  ov.classList.add('show');
+}
+function dataURLToBlob(dataUrl){
+  const arr = dataUrl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8 = new Uint8Array(n);
+  while(n--){ u8[n] = bstr.charCodeAt(n); }
+  return new Blob([u8], { type: mime });
+}
+function fallbackDownload(dataUrl){
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = 'result_' + (CURRENT_TEST_ID||'test') + '.png';
+  a.target = '_blank';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
-/* ---------- Modals ---------- */
+/* ============================================================
+   PRINT (fixed — downloads HTML instead of window.print)
+   ============================================================ */
+function downloadTestAsHtml(){
+  if (!QUESTIONS.length){ uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; }
+  const title = CURRENT_TEST_TITLE || 'Тест';
+  const lines = QUESTIONS.map((q, idx) => {
+    const opts = q.opts.map((o, i) => {
+      const mark = q.correctSet.includes(i) ? '✓ ' : '○ ';
+      const cls = q.correctSet.includes(i) ? 'correct' : '';
+      return `<li class="${cls}">${mark}${escapeHtml(o)}</li>`;
+    }).join('');
+    return `<div class="q"><h3>${idx+1}. ${escapeHtml(q.q)}</h3><ul>${opts}</ul></div>`;
+  }).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:800px;margin:0 auto;padding:20px;color:#111;line-height:1.5}
+h1{font-size:22px;border-bottom:2px solid #4a9eff;padding-bottom:8px}
+.q{margin-bottom:20px;page-break-inside:avoid}
+.q h3{font-size:16px;margin-bottom:8px}
+.q ul{list-style:none;padding:0}
+.q li{padding:6px 10px;margin-bottom:4px;border-radius:4px;background:#f5f5f5}
+.q li.correct{background:#e8f5e9;color:#2e7d32;font-weight:600}
+.btn{display:inline-block;padding:10px 20px;background:#4a9eff;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;margin-bottom:20px}
+@media print{.btn{display:none}}
+</style></head><body>
+<h1>${escapeHtml(title)}</h1>
+<button class="btn" onclick="window.print()">🖨 Распечатать / Сохранить в PDF</button>
+${lines}
+<footer style="margin-top:40px;text-align:center;color:#888;font-size:12px">2026 Murad Khibievich</footer>
+</body></html>`;
+  const blob = new Blob([html], { type:'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (CURRENT_TEST_TITLE||'test').replace(/[^\wа-яА-ЯёЁ-]+/g,'_') + '.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  uiAlert({
+    title: 'Файл скачан',
+    text: 'Откройте HTML-файл в браузере и нажмите кнопку «Распечатать» — появится PDF. Файл лежит в папке «Загрузки».',
+    icon: 'info'
+  });
+}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
 let _modalResolver = null;
 function _closeModal(result){ document.getElementById('uiModal').classList.remove('show'); if (_modalResolver){ const r = _modalResolver; _modalResolver=null; r(result); } }
 function uiConfirm(opts){
@@ -1315,7 +1750,9 @@ function uiAlert(opts){ return uiConfirm({ okText:'OK', cancelText:null, icon:'i
 document.addEventListener('keydown', e => { if (e.key==='Escape' && document.getElementById('uiModal').classList.contains('show')) _closeModal(false); });
 document.getElementById('uiModal').addEventListener('click', e => { if (e.target.id==='uiModal') _closeModal(false); });
 
-/* ---------- DB hierarchy ---------- */
+/* ============================================================
+   DB HIERARCHY
+   ============================================================ */
 const selUniversity = document.getElementById('selUniversity'), selFaculty = document.getElementById('selFaculty'), selCourse = document.getElementById('selCourse'), selSubject = document.getElementById('selSubject');
 const navLoading = document.getElementById('navLoading'), navError = document.getElementById('navError'), navRetryBtn = document.getElementById('navRetryBtn'), navSelectors = document.getElementById('navSelectors'), navEmpty = document.getElementById('navEmpty'), testListContainer = document.getElementById('testListContainer');
 
@@ -1329,18 +1766,15 @@ function getSubject(){ const c=getCourse(); return c&&c.subjects?c.subjects[Numb
 selUniversity.onchange = () => { resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const u=getUni(); if (u?.faculties?.length){ fillSelect(selFaculty,u.faculties,'Факультет'); selFaculty.disabled=false; } };
 selFaculty.onchange = () => { resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const f=getFac(); if (f?.courses?.length){ fillSelect(selCourse,f.courses,'Курс'); selCourse.disabled=false; } };
 selCourse.onchange = () => { resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const c=getCourse(); if (c?.subjects?.length){ fillSelect(selSubject,c.subjects,'Предмет'); selSubject.disabled=false; } };
-
 selSubject.onchange = () => {
   testListContainer.innerHTML='';
   const s = getSubject();
   const tIds = s && Array.isArray(s.testIds) ? s.testIds : [];
   if (!tIds.length){ testListContainer.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:13px;padding:10px;">В этом предмете пока нет тестов</div>`; return; }
-
   const details = document.createElement('details');
   details.className='test-dropdown'; details.open = true;
   details.innerHTML = `<summary>Выберите тест (${tIds.length})</summary><div class="test-list" id="innerTestList"></div>`;
   const list = details.querySelector('#innerTestList');
-
   tIds.forEach(tid => {
     const meta = (DB.tests && DB.tests[tid]) || {};
     const title = meta.title || 'Без названия';
@@ -1357,12 +1791,9 @@ selSubject.onchange = () => {
       }
       localStorage.removeItem(SESSION_PREFIX+tid);
       localStorage.removeItem(SESSION_PREFIX+tid+META_SUFFIX);
-      if (tg && tg.CloudStorage) tg.CloudStorage.removeItem(SESSION_PREFIX+tid, () => {});
-
       let testData;
       try { testData = await loadTestData(tid); }
       catch(e){ await uiAlert({ title:'Ошибка', text:'Не удалось загрузить тест: '+e.message, icon:'danger' }); return; }
-
       CURRENT_TEST_ID = tid; CURRENT_TEST_TITLE = title;
       applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(testData.questions || testData.raw || []);
@@ -1402,7 +1833,9 @@ async function loadAndRenderHierarchy(){
 }
 navRetryBtn.onclick = () => loadAndRenderHierarchy();
 
-/* ---------- Restore ---------- */
+/* ============================================================
+   RESTORE
+   ============================================================ */
 async function restoreLastSession(){
   try {
     const lastRaw = localStorage.getItem(LAST_TEST_KEY);
@@ -1410,11 +1843,19 @@ async function restoreLastSession(){
     const last = JSON.parse(lastRaw);
     if (!last || !last.testId) return false;
     if (!DB) DB = await loadDatabase();
-    const meta = DB.tests ? DB.tests[last.testId] : null;
-    if (!meta) return false;
     let testData;
-    try { testData = await loadTestData(last.testId); } catch(e){ console.warn('restoreLastSession failed', e); return false; }
-    CURRENT_TEST_ID = last.testId; CURRENT_TEST_TITLE = meta.title || last.title || 'Тест';
+    if (last.testId.startsWith('personal_')){
+      const p = loadPersonalTests();
+      if (!p[last.testId]) return false;
+      testData = { id: last.testId, title: p[last.testId].title, questions: p[last.testId].questions };
+    } else {
+      const meta = DB.tests ? DB.tests[last.testId] : null;
+      if (!meta) return false;
+      try { testData = await loadTestData(last.testId); } catch(e){ return false; }
+      CURRENT_TEST_TITLE = meta.title || last.title || 'Тест';
+    }
+    CURRENT_TEST_ID = last.testId;
+    if (last.testId.startsWith('personal_')) CURRENT_TEST_TITLE = testData.title;
     applyTitles(CURRENT_TEST_TITLE);
     QUESTIONS = parse(testData.questions || testData.raw || []);
     TOTAL = QUESTIONS.length;
@@ -1442,10 +1883,12 @@ async function restoreLastSession(){
   } catch(e){ console.warn('Restore failed:', e); return false; }
 }
 
-/* ---------- Sidebars ---------- */
+/* ============================================================
+   SIDEBARS
+   ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
 const statsOverlay = document.getElementById('statsOverlay'), statsSidebar = document.getElementById('statsSidebar');
-function openSidebar(){ overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); if (tg?.BackButton) tg.BackButton.show(); }
+function openSidebar(){ overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); renderPersonalTests(); if (tg?.BackButton) tg.BackButton.show(); }
 function closeSidebar(){ overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) flushSaveNow(); }
 function openStats(){ renderStatsView(); statsOverlay.classList.add('show'); statsSidebar.classList.add('show'); if (tg?.BackButton) tg.BackButton.show(); }
 function closeStats(){ statsOverlay.classList.remove('show'); statsSidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); }
@@ -1457,7 +1900,9 @@ document.getElementById('openStatsBtn').onclick = openStats;
 document.getElementById('closeStatsBtn').onclick = closeStats;
 statsOverlay.onclick = closeStats;
 
-/* ---------- Settings UI ---------- */
+/* ============================================================
+   SETTINGS UI
+   ============================================================ */
 const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = document.getElementById('chkShuffleQ'), chkShuffleA = document.getElementById('chkShuffleA');
 const testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput');
 const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
@@ -1471,34 +1916,51 @@ function updateSidebarUI(){
   questionTimerInput.value = state.settings.questionTimerSec;
   sideQCount.value = (state.settings.questionLimit===TOTAL || TOTAL===0) ? '' : state.settings.questionLimit;
   sideMaxQ.textContent = TOTAL;
-
   const { from, to } = computeClampedRange();
   rangeFromInput.max = TOTAL||1; rangeToInput.max = TOTAL||1;
   rangeFromInput.value = from; rangeToInput.value = (to===TOTAL)?'':to;
   rangeToInput.placeholder = TOTAL?String(TOTAL):'По';
-
   const bq = document.getElementById('btnToggleShuffleQ');
   bq.textContent = state.settings.shuffleQ?'Отменить перемешивание вопросов':'Перемешать вопросы';
   bq.className = state.settings.shuffleQ?'btn btn-active-toggle':'btn btn-dark';
   const ba = document.getElementById('btnToggleShuffleA');
   ba.textContent = state.settings.shuffleA?'Отменить перемешивание ответов':'Перемешать варианты';
   ba.className = state.settings.shuffleA?'btn btn-active-toggle':'btn btn-dark';
-
   document.querySelectorAll('[data-limit]').forEach(btn => { btn.classList.remove('btn-active-toggle'); btn.classList.add('btn-dark'); });
   if (state.settings.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
   else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
 }
 
-chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); };
-chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); };
-chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); };
-testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); };
-questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); };
-sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); };
-document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); }; });
-rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); };
-rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); };
+chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); syncAllToCloud(); };
+chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); syncAllToCloud(); };
+questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); syncAllToCloud(); };
+sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); syncAllToCloud(); }; });
+rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
 
+/* Import file */
+document.getElementById('importFile').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024){ await uiAlert({ title:'Слишком большой файл', text:'Максимум 2 МБ.', icon:'warn' }); return; }
+  const text = await file.text();
+  const defaultTitle = file.name.replace(/\.(txt|json|raw)$/i, '');
+  const result = importPersonalTest(defaultTitle, text);
+  e.target.value = '';
+  if (!result.ok){ await uiAlert({ title:'Ошибка импорта', text: result.error, icon:'danger' }); return; }
+  renderPersonalTests();
+  await uiAlert({
+    title:'Тест добавлен',
+    text:`«${defaultTitle}» — ${result.count} вопросов.\n\nТест доступен только вам (хранится локально и синхронизируется через ваш Telegram-аккаунт).`,
+    icon:'info'
+  });
+  syncAllToCloud();
+};
+
+/* Buttons */
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
 document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes*60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
@@ -1513,24 +1975,69 @@ document.getElementById('btnOnlyErrors').onclick = async () => {
   if (!errs.length){ await uiAlert({ title:'Банк ошибок пуст', text:'Вы пока не ошибались в этом тесте.', icon:'info' }); return; }
   await startSession(errs); closeSidebar();
 };
+/* SRS — global, no need to open test */
 document.getElementById('btnSrsToday').onclick = async () => {
-  if (!CURRENT_TEST_ID){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; }
-  const due = getSrsDue(CURRENT_TEST_ID);
-  if (!due.length){ await uiAlert({ title:'Нечего повторять', text:'На сегодня SRS-повторений нет.', icon:'info' }); return; }
-  await startSession(due); closeSidebar();
+  const dueGlobal = getSrsDueGlobal();
+  const testIds = Object.keys(dueGlobal);
+  if (!testIds.length){ await uiAlert({ title:'Нечего повторять', text:'На сегодня SRS-повторений нет. Заходите позже.', icon:'info' }); return; }
+  // If current test has due — use it. Else pick the first due test.
+  let targetTestId = null;
+  if (CURRENT_TEST_ID && dueGlobal[CURRENT_TEST_ID]?.length) targetTestId = CURRENT_TEST_ID;
+  else targetTestId = testIds[0];
+  const dueList = dueGlobal[targetTestId];
+  if (!CURRENT_TEST_ID || CURRENT_TEST_ID !== targetTestId){
+    // need to load target test
+    const personal = loadPersonalTests();
+    if (targetTestId.startsWith('personal_')){
+      await openPersonalTest(targetTestId);
+    } else {
+      if (!DB) DB = await loadDatabase();
+      const meta = DB.tests?.[targetTestId];
+      if (!meta){ await uiAlert({ title:'Ошибка', text:'Тест не найден в базе.', icon:'danger' }); return; }
+      const testData = await loadTestData(targetTestId);
+      CURRENT_TEST_ID = targetTestId;
+      CURRENT_TEST_TITLE = meta.title || 'Тест';
+      applyTitles(CURRENT_TEST_TITLE);
+      QUESTIONS = parse(testData.questions || testData.raw || []);
+      TOTAL = QUESTIONS.length;
+      state = {
+        favorites: {},
+        settings: state.settings,
+        session: null
+      };
+      updateStats();
+      document.getElementById('sideMaxQ').textContent = TOTAL;
+    }
+  }
+  await startSession(dueList); closeSidebar();
 };
-document.getElementById('btnPrint').onclick = () => { closeSidebar(); setTimeout(() => window.print(), 200); };
+document.getElementById('btnPrint').onclick = () => { closeSidebar(); setTimeout(() => downloadTestAsHtml(), 200); };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; } const ok = await uiConfirm({ title:'Завершить досрочно?', text:'Неотвеченные вопросы будут засчитаны как пропущенные.', icon:'danger', okText:'Завершить', cancelText:'Отмена', danger:true }); if (ok){ closeSidebar(); renderResult(); } };
-document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); closeSidebar(); } };
+document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); syncAllToCloud(); closeSidebar(); } };
 
-/* ---------- Lifecycle ---------- */
+/* ============================================================
+   ONLINE/OFFLINE (#43)
+   ============================================================ */
+window.addEventListener('online', () => { document.getElementById('offlineBanner').classList.remove('show'); });
+window.addEventListener('offline', () => { document.getElementById('offlineBanner').classList.add('show'); });
+if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('show');
+
+/* ============================================================
+   LIFECYCLE
+   ============================================================ */
 window.addEventListener('pagehide', flushSaveNow);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState==='hidden') flushSaveNow(); });
 
-/* ---------- Init ---------- */
+/* ============================================================
+   INIT
+   ============================================================ */
 (async function init(){
+  updateStreak();
   updateStats();
+  // restore from cloud first (may have data from other device)
+  await syncAllFromCloud();
   await loadAndRenderHierarchy();
+  renderPersonalTests();
   await restoreLastSession();
 })();
 </script>
