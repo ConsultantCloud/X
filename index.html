@@ -115,8 +115,8 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
   padding:20px; border:1px solid var(--border); position:relative;
   box-sizing:border-box; width:100%; overflow-wrap:anywhere;
   height:100%; overflow-y:auto; margin:0;
-  contain:layout style paint; content-visibility:auto;
-  contain-intrinsic-size:100% 600px; display:none;
+  contain:layout style paint;
+  display:none;
 }
 .q-header{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; gap:10px;}
 .q-titles{display:flex; flex-direction:column; gap:4px; flex:1; min-width:0;}
@@ -152,10 +152,12 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .btn-active-toggle{background:var(--accent); color:var(--white); border-color:var(--accent);}
 .btn-danger{background:var(--bad); color:var(--white);}
 .btn-accent{background:var(--accent); color:var(--white);}
+.btn svg{width:18px; height:18px;}
 
 footer{text-align:center; color:var(--muted); font-size:12px; padding:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:6px;}
 footer svg{width:14px; height:14px;}
 
+/* Sidebar */
 .sidebar-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20; display:none; opacity:0; transition:opacity .2s;}
 .sidebar-overlay.show{display:block; opacity:1;}
 .sidebar{position:fixed; top:0; right:-100%; width:100%; max-width:340px; height:100%; background:var(--panel); z-index:21; border-left:1px solid var(--border); padding:16px; overflow-y:auto; transition:right .3s; display:flex; flex-direction:column; gap:16px;}
@@ -202,12 +204,14 @@ footer svg{width:14px; height:14px;}
 .test-item-row .meta{color:var(--muted); font-size:11px; margin-top:2px;}
 .test-item-row svg{color:var(--muted); flex-shrink:0;}
 
+/* Result */
 .result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
 .result .grade{font-size:56px; font-weight:800; color:var(--text); margin:8px 0;}
 .result .pct{font-size:18px; color:var(--muted); margin-bottom:20px;}
 .result-stats{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;}
 .result-stats div{background:var(--panel2); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--text);}
 
+/* Modal */
 .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .2s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);}
 .modal-overlay.show{display:flex; opacity:1;}
 .modal{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 20px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.2); transform:scale(.92); transition:transform .2s;}
@@ -222,6 +226,7 @@ footer svg{width:14px; height:14px;}
 .modal-actions .btn{flex:1; padding:11px 14px; font-size:14px;}
 .modal-image{width:100%; border-radius:8px; margin:8px 0; display:block;}
 
+/* Statistics view */
 .stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%;}
 .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
 .stat-card h4{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; font-weight:700;}
@@ -281,6 +286,11 @@ footer svg{width:14px; height:14px;}
 .import-file-btn svg{width:18px; height:18px;}
 .import-hint{font-size:11px; color:var(--muted); line-height:1.4; margin-bottom:10px;}
 .import-hint code{background:var(--panel2); padding:1px 4px; border-radius:3px; font-family:ui-monospace,monospace; color:var(--accent);}
+.import-sync-hint{
+  font-size:11px; color:var(--muted); text-align:center; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:center; gap:4px;
+}
+.import-sync-hint svg{width:12px; height:12px; color:var(--accent);}
 .import-title-input{
   width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
   padding:10px 12px; border-radius:8px; font-size:14px; outline:none; margin-bottom:10px;
@@ -316,6 +326,110 @@ footer svg{width:14px; height:14px;}
 
 .personal-badge{display:inline-flex; align-items:center; gap:3px; background:rgba(241,196,15,.15); color:var(--star); padding:1px 5px; border-radius:3px; font-size:9px; font-weight:600; margin-left:4px; vertical-align:middle;}
 .personal-badge svg{width:10px; height:10px;}
+
+/* ============ ONBOARDING ============ */
+.onboarding-overlay{
+  position:fixed; inset:0; background:var(--bg); z-index:100;
+  display:none; flex-direction:column; opacity:0; transition:opacity .3s;
+}
+.onboarding-overlay.show{display:flex; opacity:1;}
+.onboarding-skip{
+  position:absolute; top:16px; right:16px; z-index:101;
+  background:var(--panel2); border:1px solid var(--border); color:var(--muted);
+  width:40px; height:40px; border-radius:50%; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:.2s;
+}
+.onboarding-skip:hover{color:var(--text); border-color:var(--muted);}
+.onboarding-skip svg{width:20px; height:20px;}
+.onboarding-slides{
+  flex:1; display:flex; overflow:hidden; width:100%;
+  transition:transform .35s ease;
+}
+.onboarding-slide{
+  flex:0 0 100%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:60px 32px 20px; text-align:center;
+}
+.onboarding-illustration{
+  width:120px; height:120px; border-radius:24px;
+  background:rgba(74,158,255,.1); border:1px solid rgba(74,158,255,.3);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:28px; color:var(--accent);
+}
+.onboarding-illustration svg{width:64px; height:64px;}
+.onboarding-title{
+  font-size:22px; font-weight:700; color:var(--text);
+  margin-bottom:12px; line-height:1.3;
+}
+.onboarding-text{
+  font-size:14px; color:var(--muted); line-height:1.5;
+  max-width:340px; margin-bottom:8px;
+}
+.onboarding-dots{
+  display:flex; justify-content:center; gap:8px;
+  padding:16px 0; flex-shrink:0;
+}
+.onboarding-dot{
+  width:8px; height:8px; border-radius:50%;
+  background:var(--border); transition:.25s;
+}
+.onboarding-dot.active{background:var(--accent); width:24px; border-radius:4px;}
+.onboarding-actions{
+  display:flex; gap:8px; padding:12px 24px 32px; flex-shrink:0;
+}
+.onboarding-actions .btn{
+  flex:1; padding:14px; font-size:15px;
+}
+
+/* ============ EMPTY STATE ============ */
+.empty-state{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:32px 24px; height:100%;
+  overflow-y:auto; width:100%;
+}
+.empty-illustration{
+  width:120px; height:120px; border-radius:24px;
+  background:rgba(74,158,255,.1); border:1px solid rgba(74,158,255,.3);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:24px; color:var(--accent);
+}
+.empty-illustration svg{width:64px; height:64px;}
+.empty-title{
+  font-size:20px; font-weight:700; color:var(--text);
+  margin-bottom:8px; line-height:1.3;
+}
+.empty-subtitle{
+  font-size:13px; color:var(--muted); line-height:1.5;
+  max-width:340px; margin-bottom:24px;
+}
+.empty-actions{
+  display:flex; flex-direction:column; gap:8px; width:100%; max-width:300px;
+}
+.empty-actions .btn{padding:13px 16px; font-size:14px;}
+.empty-cache-info{
+  margin-top:20px; padding:10px 14px;
+  background:rgba(46,204,113,.08); border:1px solid rgba(46,204,113,.3);
+  border-radius:8px; font-size:12px; color:var(--good);
+  display:flex; align-items:center; gap:6px; max-width:340px;
+}
+.empty-cache-info svg{width:16px; height:16px; flex-shrink:0;}
+.empty-cache-list{margin-top:10px; width:100%; max-width:340px;}
+.empty-cache-item{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 10px; background:var(--panel2); border:1px solid var(--border);
+  border-radius:6px; margin-bottom:6px; font-size:12px; cursor:pointer;
+  transition:.15s;
+}
+.empty-cache-item:hover{border-color:var(--accent);}
+.empty-cache-item .t{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text);}
+.empty-cache-item svg{width:14px; height:14px; color:var(--muted); flex-shrink:0;}
+.empty-offline-info{
+  margin-top:20px; padding:10px 14px;
+  background:rgba(231,76,60,.08); border:1px solid rgba(231,76,60,.3);
+  border-radius:8px; font-size:12px; color:var(--bad);
+  display:flex; align-items:center; gap:6px; max-width:340px; text-align:left;
+}
+.empty-offline-info svg{width:16px; height:16px; flex-shrink:0;}
 </style>
 </head>
 
@@ -358,10 +472,7 @@ footer svg{width:14px; height:14px;}
 
   <div class="swipe-container" id="swipeContainer">
     <div id="quizArea" style="display:flex; width:100%; flex-shrink:0;">
-      <div class="card" style="text-align:center; padding:40px 20px; display:block;">
-        <div style="font-size:15px; color:var(--muted); margin-bottom:12px;">Тест не выбран</div>
-        <div style="font-size:13px; color:var(--muted); line-height:1.5;">Откройте меню настроек и выберите тест</div>
-      </div>
+      <div class="empty-state" id="emptyState"></div>
     </div>
   </div>
 </div>
@@ -499,6 +610,10 @@ footer svg{width:14px; height:14px;}
         Карточный
       </button>
     </div>
+    <div class="import-sync-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Изменения синхронизируются между режимами
+    </div>
     <div class="import-body">
       <div id="importRawPane">
         <input type="text" class="import-title-input" id="importTitleRaw" placeholder="Название теста" maxlength="100">
@@ -528,7 +643,7 @@ footer svg{width:14px; height:14px;}
   </div>
 </div>
 
-<!-- Share modal -->
+<!-- Modal -->
 <div class="modal-overlay" id="uiModal">
   <div class="modal" id="uiModalBox">
     <div class="modal-icon" id="uiModalIcon"></div>
@@ -539,6 +654,51 @@ footer svg{width:14px; height:14px;}
 </div>
 
 <canvas id="shareCanvas" style="display:none;"></canvas>
+
+<!-- Onboarding -->
+<div class="onboarding-overlay" id="onboardingOverlay">
+  <button class="onboarding-skip" id="onboardingSkipBtn" title="Пропустить">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <div class="onboarding-slides" id="onboardingSlides">
+    <div class="onboarding-slide">
+      <div class="onboarding-illustration">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div class="onboarding-title">Выберите тест</div>
+      <div class="onboarding-text">В вузе, на факультете, курсе и предмете — или импортируйте свой собственный тест в формате RAW или через карточный редактор.</div>
+    </div>
+    <div class="onboarding-slide">
+      <div class="onboarding-illustration">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <div class="onboarding-title">Отвечайте на вопросы</div>
+      <div class="onboarding-text">Мгновенная проверка, избранное, заметки, перемешивание вопросов и вариантов. Таймер на тест и на каждый вопрос.</div>
+    </div>
+    <div class="onboarding-slide">
+      <div class="onboarding-illustration">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </div>
+      <div class="onboarding-title">Следите за прогрессом</div>
+      <div class="onboarding-text">Статистика, стрик, достижения, история попыток и банк ошибок. Всё синхронизируется через ваш Telegram-аккаунт.</div>
+    </div>
+  </div>
+  <div class="onboarding-dots" id="onboardingDots">
+    <div class="onboarding-dot active"></div>
+    <div class="onboarding-dot"></div>
+    <div class="onboarding-dot"></div>
+  </div>
+  <div class="onboarding-actions">
+    <button class="btn btn-dark" id="onboardingPrevBtn" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Назад
+    </button>
+    <button class="btn btn-accent" id="onboardingNextBtn">
+      Далее
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -573,9 +733,11 @@ if (isTelegram) {
 
   if (tg.BackButton && typeof tg.BackButton.onClick === 'function') {
     tg.BackButton.onClick(() => {
+      const onboarding = document.getElementById('onboardingOverlay');
+      const im = document.getElementById('importModal');
       const s1 = document.getElementById('sidebar');
       const s2 = document.getElementById('statsSidebar');
-      const im = document.getElementById('importModal');
+      if (onboarding.classList.contains('show')) { closeOnboarding(); return; }
       if (im.classList.contains('show')) { closeImportModal(); return; }
       if (s1.classList.contains('show')) closeSidebar();
       else if (s2.classList.contains('show')) closeStats();
@@ -642,7 +804,16 @@ const ICON = {
   trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`,
   brain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"/></svg>`,
   target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
-  stats: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  bookFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  checkSquare: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.7L19.6 10.6 13.9 12.5 12 18.2 10.1 12.5 4.4 10.6 10.1 8.7z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`,
+  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+  chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  wifiOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
+  database: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`,
 };
 
 /* ============================================================
@@ -656,6 +827,8 @@ const HISTORY_KEY = 'x7f9_history_v1';
 const ERRORS_KEY = 'x7f9_errors_v1';
 const PERSONAL_TESTS_KEY = 'x7f9_personal_tests_v1';
 const CACHE_PREFIX = 'x7f9_cache_';
+const ONBOARDING_KEY = 'x7f9_onboarded_v1';
+const IMPORT_DRAFT_KEY = 'x7f9_import_draft_v1';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
@@ -674,6 +847,7 @@ let state = {
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
 let navWindowStart = 0, navWindowEnd = 0;
 let currentCardIndex = -1;
+let onboardingIndex = 0;
 
 /* ============================================================
    UTILS
@@ -696,6 +870,9 @@ function getUserDisplayName(){
   if (!u) return 'Пользователь';
   const n = (u.first_name || '') + (u.last_name ? ' ' + u.last_name : '');
   return n.trim() || u.username || 'Пользователь';
+}
+function getUserAvatarUrl(){
+  return tg?.initDataUnsafe?.user?.photo_url || null;
 }
 function getCurrentDateStr(){
   const d = new Date();
@@ -739,6 +916,36 @@ function parse(raw){
     else dropped++;
   });
   if (dropped > 0) console.warn(`[parse] Отброшено вопросов: ${dropped}`);
+  return out;
+}
+function questionsToRaw(questions){
+  return questions.map(q => {
+    const lines = [q.q];
+    q.opts.forEach((opt, i) => {
+      lines.push((q.correctSet.includes(i) ? '+ ' : '- ') + opt);
+    });
+    return lines.join('\n');
+  }).join('\n\n');
+}
+function questionsToCards(questions){
+  return questions.map(q => ({
+    q: q.q,
+    opts: q.opts.map((text, i) => ({ text, correct: q.correctSet.includes(i) }))
+  }));
+}
+function cardsToQuestions(cards){
+  const out = [];
+  for (const c of cards){
+    if (!c.q || !c.q.trim()) continue;
+    const opts = [], correctSet = [];
+    (c.opts || []).forEach(o => {
+      if (!o.text || !o.text.trim()) return;
+      opts.push(o.text.trim());
+      if (o.correct) correctSet.push(opts.length - 1);
+    });
+    if (!opts.length || !correctSet.length) continue;
+    out.push({ q: c.q.trim(), opts, correctSet, correct: correctSet[0] });
+  }
   return out;
 }
 function isMulti(q){ return q.correctSet.length > 1; }
@@ -822,6 +1029,23 @@ function applyTitles(testTitle){
   const site = (DB && DB.siteTitle) ? DB.siteTitle : 'Consultant';
   if (testTitle){ document.title = testTitle + ' — ' + site; document.querySelector('.header-title').textContent = testTitle; }
   else { document.title = site; document.querySelector('.header-title').textContent = site; }
+}
+function getCachedTests(){
+  const out = [];
+  try {
+    for (let i=0; i<localStorage.length; i++){
+      const key = localStorage.key(i);
+      if (key && key.startsWith(CACHE_PREFIX)){
+        const id = key.slice(CACHE_PREFIX.length);
+        try {
+          const data = JSON.parse(localStorage.getItem(key));
+          const qs = data.questions || data.raw || [];
+          out.push({ id, title: data.title || id, count: Array.isArray(qs) ? qs.length : 0 });
+        } catch(e){}
+      }
+    }
+  } catch(e){}
+  return out;
 }
 
 /* ============================================================
@@ -942,10 +1166,15 @@ function saveSessionMeta(){
     }));
   } catch(e){}
 }
-function flushSaveNow(){ saveSessionMeta(); saveStateImmediate(); syncAllToCloud(); }
+let _cloudTimer = null;
+function flushSaveNow(){
+  saveSessionMeta(); saveStateImmediate();
+  if (_cloudTimer) clearTimeout(_cloudTimer);
+  _cloudTimer = setTimeout(() => { _cloudTimer = null; syncAllToCloud(); }, 300);
+}
 
 /* ============================================================
-   CLOUD SYNC (no SRS)
+   CLOUD SYNC (merge, not replace)
    ============================================================ */
 const CLOUD_CHUNK = 3800;
 async function cloudSet(key, value){
@@ -965,17 +1194,41 @@ async function cloudSetChunked(prefix, json){
   for (let i=0;i<json.length;i+=CLOUD_CHUNK) chunks.push(json.slice(i, i+CLOUD_CHUNK));
   const oldCount = Number(await cloudGet(prefix + '_count') || 0);
   await cloudSet(prefix + '_count', String(chunks.length));
-  for (let i=0;i<chunks.length;i++) await cloudSet(prefix + '_' + i, chunks[i]);
+  const CONCURRENCY = 5;
+  for (let i=0;i<chunks.length;i+=CONCURRENCY){
+    const batch = [];
+    for (let j=i;j<Math.min(i+CONCURRENCY, chunks.length);j++) batch.push(cloudSet(prefix + '_' + j, chunks[j]));
+    await Promise.all(batch);
+  }
   for (let i=chunks.length;i<oldCount;i++) await cloudRemove(prefix + '_' + i);
 }
 async function cloudGetChunked(prefix){
-  const count = Number(await cloudGet(prefix + '_count') || 0);
+  let count = Number(await cloudGet(prefix + '_count') || 0);
+  if (!count){
+    // fallback: try to read _0, _1, ... until null
+    let i = 0;
+    while (true){
+      const p = await cloudGet(prefix + '_' + i);
+      if (p === null) break;
+      i++;
+      if (i > 100) return null;
+    }
+    count = i;
+  }
   if (!count) return null;
   const parts = [];
-  for (let i=0;i<count;i++){
-    const p = await cloudGet(prefix + '_' + i);
-    if (p === null) return null;
-    parts.push(p);
+  const CONCURRENCY = 5;
+  for (let i=0;i<count;i+=CONCURRENCY){
+    const batch = [];
+    for (let j=i;j<Math.min(i+CONCURRENCY, count);j++){
+      batch.push(cloudGet(prefix + '_' + j).then(p => ({ j, p })));
+    }
+    const results = await Promise.all(batch);
+    results.sort((a,b) => a.j - b.j);
+    for (const r of results){
+      if (r.p === null) return null;
+      parts.push(r.p);
+    }
   }
   return parts.join('');
 }
@@ -1002,11 +1255,74 @@ async function syncAllFromCloud(){
       cloudGetChunked('x7f9_sync_personal'),
     ]);
     let changed = false;
-    if (errRaw){ try { localStorage.setItem(ERRORS_KEY, errRaw); changed=true; } catch(e){} }
-    if (histRaw){ try { localStorage.setItem(HISTORY_KEY, histRaw); changed=true; } catch(e){} }
-    if (favRaw){ try { const f = JSON.parse(favRaw); if (Object.keys(f).length) { state.favorites = f; changed=true; } } catch(e){} }
-    if (setRaw){ try { const s = JSON.parse(setRaw); state.settings = { ...state.settings, ...s }; changed=true; } catch(e){} }
-    if (persRaw){ try { localStorage.setItem(PERSONAL_TESTS_KEY, persRaw); changed=true; } catch(e){} }
+
+    // errors: merge
+    if (errRaw){
+      try {
+        const cloud = JSON.parse(errRaw);
+        const local = loadErrorBank();
+        for (const tid in cloud){
+          if (!local[tid]) local[tid] = {};
+          for (const qi in cloud[tid]){
+            local[tid][qi] = Math.max(local[tid][qi] || 0, cloud[tid][qi] || 0);
+          }
+        }
+        localStorage.setItem(ERRORS_KEY, JSON.stringify(local));
+        changed = true;
+      } catch(e){}
+    }
+
+    // history: merge by (testId + date)
+    if (histRaw){
+      try {
+        const cloud = JSON.parse(histRaw);
+        const local = loadHistory();
+        const seen = new Set(local.map(e => e.testId + '|' + e.date));
+        for (const e of cloud){
+          if (!seen.has(e.testId + '|' + e.date)) local.push(e);
+        }
+        local.sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (local.length > 200) local.length = 200;
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(local));
+        changed = true;
+      } catch(e){}
+    }
+
+    // favorites: merge
+    if (favRaw){
+      try {
+        const cloud = JSON.parse(favRaw);
+        state.favorites = { ...cloud, ...state.favorites };
+        changed = true;
+      } catch(e){}
+    }
+
+    // settings: cloud overrides
+    if (setRaw){
+      try {
+        const s = JSON.parse(setRaw);
+        state.settings = { ...state.settings, ...s };
+        changed = true;
+      } catch(e){}
+    }
+
+    // personal tests: merge by id, cloud wins if newer
+    if (persRaw){
+      try {
+        const cloud = JSON.parse(persRaw);
+        const local = loadPersonalTests();
+        for (const id in cloud){
+          const lc = local[id], cc = cloud[id];
+          if (!lc) { local[id] = cc; continue; }
+          const lcTime = new Date(lc.created || 0).getTime();
+          const ccTime = new Date(cc.created || 0).getTime();
+          if (ccTime >= lcTime) local[id] = cc;
+        }
+        localStorage.setItem(PERSONAL_TESTS_KEY, JSON.stringify(local));
+        changed = true;
+      } catch(e){}
+    }
+
     return changed;
   } catch(e){ console.warn('Cloud restore failed:', e); return false; }
 }
@@ -1205,7 +1521,7 @@ function attachEventsForCard(card, qIndex, idx){
   const starBtn = card.querySelector('.star-btn');
   if (starBtn) starBtn.onclick = () => {
     if (state.favorites[qIndex]) delete state.favorites[qIndex]; else state.favorites[qIndex]=true;
-    saveStateSync(); updateStats(); syncAllToCloud();
+    saveStateSync(); updateStats(); flushSaveNow();
     starBtn.innerHTML = state.favorites[qIndex]?ICON.starFilled:ICON.star;
     starBtn.classList.toggle('active', !!state.favorites[qIndex]);
   };
@@ -1234,7 +1550,7 @@ function attachEventsForCard(card, qIndex, idx){
             const ok = isCorrectAnswer(q, current);
             saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qi); updateStats(); updateNavButtonByQi(qi);
             haptic('notify', ok ? 'success' : 'error');
-            updateErrorBank(qi, ok); syncAllToCloud();
+            updateErrorBank(qi, ok); flushSaveNow();
           }
           return;
         }
@@ -1244,7 +1560,7 @@ function attachEventsForCard(card, qIndex, idx){
         const ok = isCorrectAnswer(q, [origIdx]);
         saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qi); updateStats(); updateNavButtonByQi(qi);
         haptic('notify', ok ? 'success' : 'error');
-        updateErrorBank(qi, ok); syncAllToCloud();
+        updateErrorBank(qi, ok); flushSaveNow();
         return;
       }
       let current = normalizeSelected(state.session.answers[qi]);
@@ -1265,7 +1581,7 @@ function attachEventsForCard(card, qIndex, idx){
     const ok = isCorrectAnswer(q, current);
     saveStateImmediate(); stopQuestionTimer(); applyAnswerStyles(qIndex); updateStats(); updateNavButtonByQi(qIndex);
     haptic('notify', ok ? 'success' : 'error');
-    updateErrorBank(qIndex, ok); syncAllToCloud();
+    updateErrorBank(qIndex, ok); flushSaveNow();
     checkBtn.remove();
   };
   const nextBtn = card.querySelector('.next-btn');
@@ -1327,7 +1643,7 @@ function autoFailQuestion(qi){
   state.session.checked[qi] = true;
   saveStateSync(); updateStats(); updateNavButtonByQi(qi); applyAnswerStyles(qi);
   haptic('notify', 'error');
-  updateErrorBank(qi, false); syncAllToCloud();
+  updateErrorBank(qi, false); flushSaveNow();
   const idx = state.session.order.indexOf(qi);
   const next = idx + 1;
   if (next < state.session.order.length){
@@ -1353,7 +1669,12 @@ function renderResult(){
     time: timeRemaining, pct
   });
   state.session = null;
-  saveStateSync(); syncAllToCloud(); applyTitles(null);
+  saveStateSync(); flushSaveNow();
+  // Reset title — fix bug with old title in header
+  CURRENT_TEST_ID = null;
+  CURRENT_TEST_TITLE = null;
+  try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  applyTitles(null);
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
   document.getElementById('navGrid').innerHTML='';
@@ -1362,7 +1683,7 @@ function renderResult(){
   const area = document.getElementById('quizArea');
   area.innerHTML = `
     <div class="result">
-      <div style="font-size:15px;color:var(--muted)">Тест завершён${CURRENT_TEST_TITLE?': '+escapeHtml(CURRENT_TEST_TITLE):''}</div>
+      <div style="font-size:15px;color:var(--muted)">Тест завершён${finishedSession ? '' : ''}</div>
       <div class="grade">${grade}</div><div class="pct">${pct}% правильных</div>
       <div class="result-stats">
         <div>Верно: <b style="color:var(--good)">${stats.good}</b></div>
@@ -1396,6 +1717,8 @@ function renderResult(){
   };
   document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total);
   updateStats();
+  // Show empty state if no test loaded
+  setTimeout(renderEmptyState, 100);
 }
 
 /* ============================================================
@@ -1404,6 +1727,7 @@ function renderResult(){
 async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
   stopTimer(); stopQuestionTimer();
+  applyTitles(CURRENT_TEST_TITLE);
   document.getElementById('progressContainer').classList.remove('hidden');
   document.getElementById('navContainer').classList.remove('hidden');
   if (restore && state.session){
@@ -1610,17 +1934,16 @@ function renderStatsView(){
 }
 
 /* ============================================================
-   SHARE (new style, name + date, real save)
+   SHARE (with user avatar + name + date)
    ============================================================ */
-function shareResult(pct, grade, stats, total){
+async function shareResult(pct, grade, stats, total){
   const canvas = document.getElementById('shareCanvas');
-  const W = 600, H = 480;
+  const W = 600, H = 560;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
   // Background — site style
   ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
-  // Card panel
   ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
   ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
 
@@ -1671,20 +1994,85 @@ function shareResult(pct, grade, stats, total){
     ctx.fillText(c.label, x, statsY + 18);
   });
 
-  // Divider
-  ctx.strokeStyle = '#333'; ctx.beginPath();
-  ctx.moveTo(60, H - 60); ctx.lineTo(W - 60, H - 60); ctx.stroke();
-
-  // User name + date
+  // User block
   const userName = getUserDisplayName();
   const dateStr = getCurrentDateStr();
-  ctx.fillStyle = '#4a9eff'; ctx.font = 'bold 14px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(userName, 60, H - 30);
-  ctx.fillStyle = '#888'; ctx.font = '13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'right';
-  ctx.fillText(dateStr, W - 60, H - 30);
+  const avatarUrl = getUserAvatarUrl();
+  const blockX = 48, blockY = H - 130, blockW = W - 96, blockH = 76;
+  ctx.fillStyle = '#1f1f1f';
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  roundRect(ctx, blockX, blockY, blockW, blockH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Avatar circle
+  const avSize = 48;
+  const avX = blockX + 16, avY = blockY + (blockH - avSize)/2;
+  const initial = (userName || 'П')[0].toUpperCase();
+
+  if (avatarUrl){
+    try {
+      const img = await loadImage(avatarUrl);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avX + avSize/2, avY + avSize/2, avSize/2, 0, Math.PI*2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(img, avX, avY, avSize, avSize);
+      ctx.restore();
+    } catch(e){
+      drawInitialAvatar(ctx, avX, avY, avSize, initial);
+    }
+  } else {
+    drawInitialAvatar(ctx, avX, avY, avSize, initial);
+  }
+
+  // Name
+  ctx.fillStyle = '#e8e8e8';
+  ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(userName, avX + avSize + 14, blockY + 32);
+
+  // Date
+  ctx.fillStyle = '#888';
+  ctx.font = '13px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Дата: ' + dateStr, avX + avSize + 14, blockY + 52);
 
   const dataUrl = canvas.toDataURL('image/png');
   showShareModal(dataUrl);
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function drawInitialAvatar(ctx, x, y, size, initial){
+  ctx.fillStyle = '#4a9eff';
+  ctx.beginPath();
+  ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(initial, x + size/2, y + size/2 + 1);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+}
+function loadImage(url){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
 }
 
 function showShareModal(dataUrl){
@@ -1711,7 +2099,6 @@ function showShareModal(dataUrl){
 }
 
 async function saveShareImage(dataUrl){
-  // Try 1: tg.downloadFile (Bot API 8.0)
   if (tg && tg.downloadFile){
     try {
       const blob = dataURLToBlob(dataUrl);
@@ -1720,9 +2107,8 @@ async function saveShareImage(dataUrl){
         if (!accepted) { URL.revokeObjectURL(url); saveFallback(dataUrl); }
       });
       return;
-    } catch(e){ /* fall through */ }
+    } catch(e){}
   }
-  // Try 2: Web Share API (native share sheet)
   try {
     if (navigator.share && navigator.canShare){
       const blob = dataURLToBlob(dataUrl);
@@ -1732,15 +2118,12 @@ async function saveShareImage(dataUrl){
         return;
       }
     }
-  } catch(e){ /* user cancelled or unsupported */ }
-  // Try 3: open in Telegram browser
+  } catch(e){}
   saveFallback(dataUrl);
 }
-
 function saveFallback(dataUrl){
   if (tg && tg.openLink){
     try {
-      // open data URL in Telegram's in-app browser — long-press works there
       const blob = dataURLToBlob(dataUrl);
       const url = URL.createObjectURL(blob);
       tg.openLink(url);
@@ -1748,13 +2131,11 @@ function saveFallback(dataUrl){
       return;
     } catch(e){}
   }
-  // Last resort: anchor download
   const a = document.createElement('a');
   a.href = dataUrl;
   a.download = 'result_' + (CURRENT_TEST_ID||'test') + '.png';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
-
 function dataURLToBlob(dataUrl){
   const arr = dataUrl.split(',');
   const mime = arr[0].match(/:(.*?);/)[1];
@@ -1788,32 +2169,269 @@ document.addEventListener('keydown', e => { if (e.key==='Escape' && document.get
 document.getElementById('uiModal').addEventListener('click', e => { if (e.target.id==='uiModal') _closeModal(false); });
 
 /* ============================================================
-   IMPORT MODAL (RAW + Card editor)
+   ONBOARDING
+   ============================================================ */
+function shouldShowOnboarding(){
+  try {
+    if (localStorage.getItem(ONBOARDING_KEY) === '1') return false;
+    if (loadHistory().length > 0) return false;
+    if (Object.keys(loadPersonalTests()).length > 0) return false;
+    return true;
+  } catch(e){ return false; }
+}
+function openOnboarding(){
+  onboardingIndex = 0;
+  updateOnboardingUI();
+  const ov = document.getElementById('onboardingOverlay');
+  ov.classList.add('show');
+  if (tg?.BackButton) tg.BackButton.show();
+}
+function closeOnboarding(save = true){
+  const ov = document.getElementById('onboardingOverlay');
+  ov.classList.remove('show');
+  if (save){
+    try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e){}
+    syncAllToCloud();
+  }
+  if (tg?.BackButton) tg.BackButton.hide();
+}
+function updateOnboardingUI(){
+  const slides = document.getElementById('onboardingSlides');
+  slides.style.transform = `translateX(-${onboardingIndex * 100}%)`;
+  const dots = document.querySelectorAll('.onboarding-dot');
+  dots.forEach((d, i) => d.classList.toggle('active', i === onboardingIndex));
+  const prevBtn = document.getElementById('onboardingPrevBtn');
+  const nextBtn = document.getElementById('onboardingNextBtn');
+  if (onboardingIndex === 0){
+    prevBtn.style.display = 'none';
+  } else {
+    prevBtn.style.display = 'flex';
+  }
+  if (onboardingIndex === 2){
+    nextBtn.innerHTML = 'Начать ' + ICON.check;
+  } else {
+    nextBtn.innerHTML = 'Далее ' + ICON.chevronRight;
+  }
+}
+document.getElementById('onboardingSkipBtn').onclick = () => closeOnboarding();
+document.getElementById('onboardingPrevBtn').onclick = () => { if (onboardingIndex > 0){ onboardingIndex--; haptic('select'); updateOnboardingUI(); } };
+document.getElementById('onboardingNextBtn').onclick = () => {
+  if (onboardingIndex < 2){ onboardingIndex++; haptic('select'); updateOnboardingUI(); }
+  else closeOnboarding();
+};
+// Swipe support
+(function setupOnboardingSwipe(){
+  const slides = document.getElementById('onboardingSlides');
+  let startX = 0, startY = 0, dragging = false;
+  slides.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dragging = true;
+  }, { passive: true });
+  slides.addEventListener('touchend', e => {
+    if (!dragging) return;
+    dragging = false;
+    const dx = (e.changedTouches[0].clientX - startX);
+    const dy = (e.changedTouches[0].clientY - startY);
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0 && onboardingIndex < 2){ onboardingIndex++; haptic('select'); updateOnboardingUI(); }
+    else if (dx > 0 && onboardingIndex > 0){ onboardingIndex--; haptic('select'); updateOnboardingUI(); }
+  }, { passive: true });
+})();
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+function renderEmptyState(){
+  const el = document.getElementById('emptyState');
+  if (!el) return;
+  if (state.session) return; // quiz is active
+  const personal = loadPersonalTests();
+  const personalCount = Object.keys(personal).length;
+  const history = loadHistory();
+  const cached = getCachedTests();
+  const offline = !navigator.onLine;
+  const hasDB = !!DB && DB.universities && DB.universities.length > 0;
+  const noInternet = offline && cached.length === 0 && personalCount === 0;
+
+  let html = `
+    <div class="empty-illustration">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        <path d="M12 6l1.5 3.5L17 11l-3.5 1.5L12 16l-1.5-3.5L7 11l3.5-1.5z" fill="currentColor" stroke="none" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="empty-title">Добро пожаловать!</div>
+    <div class="empty-subtitle">${noInternet ? 'Нет интернета. Проверьте подключение и попробуйте снова.' : 'Выберите тест из базы или импортируйте свой собственный.'}</div>
+    <div class="empty-actions">
+  `;
+
+  if (!noInternet){
+    html += `
+      <button class="btn btn-accent" id="emptyChooseBtn">
+        ${ICON.book}
+        Выбрать тест
+      </button>
+      <button class="btn btn-dark" id="emptyImportBtn">
+        ${ICON.upload}
+        Импортировать свой
+      </button>
+    `;
+    if (personalCount > 0){
+      html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
+    }
+    if (history.length > 0){
+      html += `<button class="btn btn-dark" id="emptyLastBtn">${ICON.refresh} Продолжить последний</button>`;
+    }
+  } else {
+    html += `<button class="btn btn-accent" id="emptyRetryBtn">${ICON.refresh} Повторить</button>`;
+    if (personalCount > 0){
+      html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
+    }
+  }
+  html += `</div>`;
+
+  if (cached.length > 0 && noInternet){
+    html += `
+      <div class="empty-cache-info">
+        ${ICON.database}
+        Доступно из кэша: ${cached.length}
+      </div>
+      <div class="empty-cache-list">
+        ${cached.slice(0, 5).map(c => `
+          <div class="empty-cache-item" data-cache-id="${escapeHtml(c.id)}">
+            <span class="t">${escapeHtml(c.title)}</span>
+            ${ICON.chevronRight}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  if (noInternet && cached.length === 0){
+    html += `
+      <div class="empty-offline-info">
+        ${ICON.wifiOff}
+        Нет сохранённых тестов. Подключитесь к интернету, чтобы загрузить базу.
+      </div>
+    `;
+  }
+
+  el.innerHTML = html;
+
+  // Bind events
+  const chooseBtn = document.getElementById('emptyChooseBtn');
+  if (chooseBtn) chooseBtn.onclick = () => { openSidebar(); };
+  const importBtn = document.getElementById('emptyImportBtn');
+  if (importBtn) importBtn.onclick = () => { openImportModal(); };
+  const personalBtn = document.getElementById('emptyPersonalBtn');
+  if (personalBtn) personalBtn.onclick = () => {
+    openSidebar();
+    setTimeout(() => {
+      document.getElementById('personalTestsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 350);
+  };
+  const lastBtn = document.getElementById('emptyLastBtn');
+  if (lastBtn) lastBtn.onclick = async () => { await restoreLastSession(); };
+  const retryBtn = document.getElementById('emptyRetryBtn');
+  if (retryBtn) retryBtn.onclick = () => { loadAndRenderHierarchy().then(() => renderEmptyState()); };
+  el.querySelectorAll('[data-cache-id]').forEach(item => {
+    item.onclick = async () => {
+      const id = item.dataset.cacheId;
+      try {
+        const data = await loadTestData(id);
+        CURRENT_TEST_ID = id;
+        CURRENT_TEST_TITLE = data.title || id;
+        applyTitles(CURRENT_TEST_TITLE);
+        QUESTIONS = parse(data.questions || data.raw || []);
+        TOTAL = QUESTIONS.length;
+        state = {
+          favorites: {},
+          settings: state.settings,
+          session: null
+        };
+        updateStats();
+        document.getElementById('sideMaxQ').textContent = TOTAL;
+        await startSession();
+      } catch(e){ uiAlert({ title:'Ошибка', text: e.message, icon:'danger' }); }
+    };
+  });
+}
+
+/* ============================================================
+   IMPORT MODAL (RAW + Card editor with mutual sync)
    ============================================================ */
 let importMode = 'raw';
-let cardEditorData = [];
+let importDraft = { title: '', rawText: '', cards: [] };
+let _importDraftTimer = null;
+
+function loadImportDraft(){
+  try {
+    const raw = localStorage.getItem(IMPORT_DRAFT_KEY);
+    if (!raw) return { title:'', rawText:'', cards:[] };
+    const d = JSON.parse(raw);
+    return { title: d.title || '', rawText: d.rawText || '', cards: Array.isArray(d.cards) ? d.cards : [] };
+  } catch(e){ return { title:'', rawText:'', cards:[] }; }
+}
+function saveImportDraft(){
+  if (_importDraftTimer) clearTimeout(_importDraftTimer);
+  _importDraftTimer = setTimeout(() => {
+    _importDraftTimer = null;
+    try { localStorage.setItem(IMPORT_DRAFT_KEY, JSON.stringify(importDraft)); } catch(e){}
+  }, 300);
+}
+function clearImportDraft(){
+  try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){}
+}
 
 function openImportModal(){
+  importDraft = loadImportDraft();
   importMode = 'raw';
-  cardEditorData = [];
-  document.getElementById('importTitleRaw').value = '';
-  document.getElementById('importTitleCard').value = '';
-  document.getElementById('importRawArea').value = '';
+  document.getElementById('importTitleRaw').value = importDraft.title || '';
+  document.getElementById('importTitleCard').value = importDraft.title || '';
+  document.getElementById('importRawArea').value = importDraft.rawText || '';
   document.getElementById('importRawPane').style.display = 'block';
   document.getElementById('importCardPane').style.display = 'none';
   document.querySelectorAll('.import-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === 'raw'));
   renderCardEditor();
   document.getElementById('importModal').classList.add('show');
+  if (tg?.BackButton) tg.BackButton.show();
 }
 function closeImportModal(){
   document.getElementById('importModal').classList.remove('show');
+  if (tg?.BackButton) tg.BackButton.hide();
 }
 document.querySelectorAll('.import-mode-tab').forEach(tab => {
   tab.onclick = () => {
-    importMode = tab.dataset.mode;
+    const newMode = tab.dataset.mode;
+    if (newMode === importMode) return;
+    if (importMode === 'raw' && newMode === 'card'){
+      // RAW → Card: parse rawText into cards
+      const rawText = document.getElementById('importRawArea').value;
+      if (rawText.trim()){
+        const qs = parse(rawText);
+        if (qs.length){
+          importDraft.cards = questionsToCards(qs);
+          importDraft.rawText = rawText;
+        }
+      } else {
+        importDraft.rawText = rawText;
+      }
+    } else if (importMode === 'card' && newMode === 'raw'){
+      // Card → RAW: convert cards to raw text
+      const qs = cardsToQuestions(importDraft.cards);
+      if (qs.length){
+        importDraft.rawText = questionsToRaw(qs);
+        document.getElementById('importRawArea').value = importDraft.rawText;
+      }
+    }
+    importMode = newMode;
     document.querySelectorAll('.import-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === importMode));
     document.getElementById('importRawPane').style.display = importMode === 'raw' ? 'block' : 'none';
     document.getElementById('importCardPane').style.display = importMode === 'card' ? 'block' : 'none';
+    if (importMode === 'card') renderCardEditor();
+    saveImportDraft();
   };
 });
 document.getElementById('openImportBtn').onclick = openImportModal;
@@ -1827,20 +2445,28 @@ document.getElementById('importFileInput').onchange = async (e) => {
   if (file.size > 2 * 1024 * 1024){ await uiAlert({ title:'Слишком большой файл', text:'Максимум 2 МБ.', icon:'warn' }); return; }
   const text = await file.text();
   document.getElementById('importRawArea').value = text;
+  importDraft.rawText = text;
   if (!document.getElementById('importTitleRaw').value){
-    document.getElementById('importTitleRaw').value = file.name.replace(/\.txt$/i, '');
+    const title = file.name.replace(/\.txt$/i, '');
+    document.getElementById('importTitleRaw').value = title;
+    importDraft.title = title;
   }
+  saveImportDraft();
   e.target.value = '';
 };
+
+document.getElementById('importTitleRaw').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleCard').value = e.target.value; saveImportDraft(); };
+document.getElementById('importTitleCard').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleRaw').value = e.target.value; saveImportDraft(); };
+document.getElementById('importRawArea').oninput = (e) => { importDraft.rawText = e.target.value; saveImportDraft(); };
 
 function renderCardEditor(){
   const ed = document.getElementById('cardEditor');
   ed.innerHTML = '';
-  if (!cardEditorData.length){
+  if (!importDraft.cards.length){
     ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>';
     return;
   }
-  cardEditorData.forEach((card, ci) => {
+  importDraft.cards.forEach((card, ci) => {
     const item = document.createElement('div');
     item.className = 'card-item';
     item.innerHTML = `
@@ -1863,38 +2489,40 @@ function renderCardEditor(){
       `;
       optsContainer.appendChild(row);
     });
-    item.querySelector('[data-del-card]').onclick = () => { cardEditorData.splice(ci, 1); renderCardEditor(); };
+    item.querySelector('[data-del-card]').onclick = () => { importDraft.cards.splice(ci, 1); renderCardEditor(); saveImportDraft(); };
     item.querySelector('[data-add-opt]').onclick = () => {
-      if (!cardEditorData[ci].opts) cardEditorData[ci].opts = [];
-      cardEditorData[ci].opts.push({ text: '', correct: false });
-      renderCardEditor();
+      if (!importDraft.cards[ci].opts) importDraft.cards[ci].opts = [];
+      importDraft.cards[ci].opts.push({ text: '', correct: false });
+      renderCardEditor(); saveImportDraft();
     };
-    item.querySelector('[data-q-input]').oninput = (e) => { cardEditorData[ci].q = e.target.value; };
+    item.querySelector('[data-q-input]').oninput = (e) => { importDraft.cards[ci].q = e.target.value; saveImportDraft(); };
     item.querySelectorAll('.card-opt-input').forEach(inp => {
       inp.oninput = (e) => {
         const oi = Number(inp.dataset.oi);
-        cardEditorData[ci].opts[oi].text = e.target.value;
+        importDraft.cards[ci].opts[oi].text = e.target.value;
+        saveImportDraft();
       };
     });
     item.querySelectorAll('.card-opt-cb').forEach(cb => {
       cb.onchange = (e) => {
         const oi = Number(cb.dataset.oi);
-        cardEditorData[ci].opts[oi].correct = e.target.checked;
+        importDraft.cards[ci].opts[oi].correct = e.target.checked;
+        saveImportDraft();
       };
     });
     item.querySelectorAll('[data-del-opt]').forEach(btn => {
       btn.onclick = () => {
         const oi = Number(btn.dataset.oi);
-        cardEditorData[ci].opts.splice(oi, 1);
-        renderCardEditor();
+        importDraft.cards[ci].opts.splice(oi, 1);
+        renderCardEditor(); saveImportDraft();
       };
     });
     ed.appendChild(item);
   });
 }
 document.getElementById('addCardBtn').onclick = () => {
-  cardEditorData.push({ q: '', opts: [{ text: '', correct: false }, { text: '', correct: false }] });
-  renderCardEditor();
+  importDraft.cards.push({ q: '', opts: [{ text: '', correct: false }, { text: '', correct: false }] });
+  renderCardEditor(); saveImportDraft();
 };
 document.getElementById('importSaveBtn').onclick = async () => {
   let title, questions;
@@ -1905,31 +2533,21 @@ document.getElementById('importSaveBtn').onclick = async () => {
     questions = parse(text);
   } else {
     title = document.getElementById('importTitleCard').value.trim() || 'Мой тест';
-    questions = [];
-    for (const c of cardEditorData){
-      if (!c.q || !c.q.trim()) continue;
-      const opts = [];
-      const correctSet = [];
-      (c.opts || []).forEach(o => {
-        if (!o.text || !o.text.trim()) return;
-        opts.push(o.text.trim());
-        if (o.correct) correctSet.push(opts.length - 1);
-      });
-      if (!opts.length || !correctSet.length) continue;
-      questions.push({ q: c.q.trim(), opts, correctSet, correct: correctSet[0] });
-    }
+    questions = cardsToQuestions(importDraft.cards);
   }
   if (!questions.length){ await uiAlert({ title:'Нет вопросов', text:'Не найдено ни одного вопроса с правильным ответом.', icon:'warn' }); return; }
-  const id = savePersonalTest(title, questions);
+  savePersonalTest(title, questions);
+  clearImportDraft();
   closeImportModal();
   renderPersonalTests();
-  syncAllToCloud();
+  flushSaveNow();
   haptic('notify', 'success');
   await uiAlert({
     title:'Тест добавлен',
     text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`,
     icon:'info'
   });
+  renderEmptyState();
 };
 
 /* ============================================================
@@ -2046,7 +2664,14 @@ async function restoreLastSession(){
     const s = JSON.parse(raw);
     state.favorites = s.favorites || {};
     if (s.settings) state.settings = { ...state.settings, ...s.settings };
-    if (!s.session) return false;
+    if (!s.session){
+      // Session is null (finished) — reset title
+      applyTitles(null);
+      CURRENT_TEST_ID = null;
+      CURRENT_TEST_TITLE = null;
+      try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+      return false;
+    }
     const metaRaw = localStorage.getItem(getSaveKey()+META_SUFFIX);
     const metaSession = metaRaw ? JSON.parse(metaRaw) : null;
     const order = metaSession?.order || s.session.order || [];
@@ -2113,15 +2738,15 @@ function updateSidebarUI(){
   else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
 }
 
-chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); syncAllToCloud(); };
-chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
-chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
-testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); syncAllToCloud(); };
-questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); syncAllToCloud(); };
-sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
-document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); syncAllToCloud(); }; });
-rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
-rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); syncAllToCloud(); };
+chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
+chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
+chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
+testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); flushSaveNow(); };
+questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); flushSaveNow(); };
+sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); flushSaveNow(); }; });
+rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
+rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
 
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
@@ -2138,13 +2763,13 @@ document.getElementById('btnOnlyErrors').onclick = async () => {
   await startSession(errs); closeSidebar();
 };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; } const ok = await uiConfirm({ title:'Завершить досрочно?', text:'Неотвеченные вопросы будут засчитаны как пропущенные.', icon:'danger', okText:'Завершить', cancelText:'Отмена', danger:true }); if (ok){ closeSidebar(); renderResult(); } };
-document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); syncAllToCloud(); closeSidebar(); } };
+document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); flushSaveNow(); closeSidebar(); } };
 
 /* ============================================================
    OFFLINE
    ============================================================ */
-window.addEventListener('online', () => { document.getElementById('offlineBanner').classList.remove('show'); });
-window.addEventListener('offline', () => { document.getElementById('offlineBanner').classList.add('show'); });
+window.addEventListener('online', () => { document.getElementById('offlineBanner').classList.remove('show'); renderEmptyState(); });
+window.addEventListener('offline', () => { document.getElementById('offlineBanner').classList.add('show'); renderEmptyState(); });
 if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('show');
 
 /* ============================================================
@@ -2163,6 +2788,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await loadAndRenderHierarchy();
   renderPersonalTests();
   await restoreLastSession();
+  // Show empty state or onboarding
+  if (shouldShowOnboarding()){
+    openOnboarding();
+  } else {
+    if (!state.session) renderEmptyState();
+  }
 })();
 </script>
 </body>
