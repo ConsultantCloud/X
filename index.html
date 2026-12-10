@@ -123,10 +123,11 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .q-num{font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.5px; text-transform:uppercase;}
 .q-orig{font-size:12px; color:var(--accent); font-weight:600; background:rgba(74,158,255,.1); padding:4px 8px; border-radius:4px; display:inline-block; width:max-content;}
 .q-header-actions{display:flex; gap:4px; flex-shrink:0;}
-.star-btn,.finish-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:.2s;}
+.star-btn,.finish-btn,.edit-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:.2s;}
 .star-btn:hover,.star-btn.active{color:var(--star);}
 .finish-btn:hover{color:var(--bad);}
-.star-btn svg,.finish-btn svg{width:22px; height:22px;}
+.edit-btn:hover{color:var(--accent);}
+.star-btn svg,.finish-btn svg,.edit-btn svg{width:22px; height:22px;}
 .question-timer{display:none; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border); padding:4px 10px; border-radius:6px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--text); width:max-content; margin-bottom:12px; font-weight:600;}
 .question-timer.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .q-text{font-size:16px; margin-bottom:16px; line-height:1.4; color:var(--text); font-weight:500; overflow-wrap:anywhere;}
@@ -167,8 +168,17 @@ footer svg{width:14px; height:14px;}
 .sidebar-header .icon-btn{background:none; border:none; color:var(--muted); cursor:pointer; padding:6px; display:flex; border-radius:6px;}
 .sidebar-header .icon-btn:hover{color:var(--text); background:var(--panel2);}
 .sidebar-header .icon-btn svg{width:22px; height:22px;}
+
+/* User block — gray fallback avatar */
 .user-block{display:flex; align-items:center; gap:12px; background:var(--panel2); padding:12px; border-radius:var(--radius); border:1px solid var(--border);}
-.user-avatar{width:44px; height:44px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:bold; overflow:hidden; flex-shrink:0;}
+.user-avatar{
+  width:44px; height:44px; border-radius:50%;
+  background:var(--panel2); color:var(--white);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:bold; overflow:hidden; flex-shrink:0;
+  border:1px solid var(--border);
+}
+html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--text);}
 .user-avatar img{width:100%; height:100%; object-fit:cover;}
 .user-info{display:flex; flex-direction:column; overflow:hidden;}
 .user-name{font-weight:600; font-size:15px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -198,11 +208,19 @@ footer svg{width:14px; height:14px;}
 .test-list{max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding:6px;}
 .test-list::-webkit-scrollbar{width:4px;}
 .test-list::-webkit-scrollbar-thumb{background:#888; border-radius:4px;}
-.test-item-row{display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; cursor:pointer; font-size:13px; transition:.15s;}
+.test-item-row{display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--bg); border:1px solid var(--border); border-radius:6px; cursor:pointer; font-size:13px; transition:.15s; gap:4px;}
 .test-item-row:hover{border-color:var(--accent); background:rgba(74,158,255,.1);}
 .test-item-row .title{color:var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .test-item-row .meta{color:var(--muted); font-size:11px; margin-top:2px;}
 .test-item-row svg{color:var(--muted); flex-shrink:0;}
+.test-action-btn{
+  background:none; border:none; color:var(--muted); cursor:pointer; padding:4px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  border-radius:4px; transition:.15s;
+}
+.test-action-btn:hover{background:var(--panel2); color:var(--text);}
+.test-action-btn.danger:hover{color:var(--bad);}
+.test-action-btn svg{width:16px; height:16px;}
 
 /* Result */
 .result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
@@ -226,7 +244,7 @@ footer svg{width:14px; height:14px;}
 .modal-actions .btn{flex:1; padding:11px 14px; font-size:14px;}
 .modal-image{width:100%; border-radius:8px; margin:8px 0; display:block;}
 
-/* Statistics view */
+/* Stats view */
 .stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%;}
 .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
 .stat-card h4{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; font-weight:700;}
@@ -296,6 +314,12 @@ footer svg{width:14px; height:14px;}
   padding:10px 12px; border-radius:8px; font-size:14px; outline:none; margin-bottom:10px;
 }
 .import-title-input:focus{border-color:var(--accent);}
+.import-edit-banner{
+  background:rgba(74,158,255,.1); border:1px solid rgba(74,158,255,.3);
+  color:var(--accent); padding:8px 12px; border-radius:8px;
+  font-size:12px; margin-bottom:10px; display:flex; align-items:center; gap:6px;
+}
+.import-edit-banner svg{width:14px; height:14px; flex-shrink:0;}
 
 .card-editor{display:flex; flex-direction:column; gap:10px;}
 .card-item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px;}
@@ -327,61 +351,7 @@ footer svg{width:14px; height:14px;}
 .personal-badge{display:inline-flex; align-items:center; gap:3px; background:rgba(241,196,15,.15); color:var(--star); padding:1px 5px; border-radius:3px; font-size:9px; font-weight:600; margin-left:4px; vertical-align:middle;}
 .personal-badge svg{width:10px; height:10px;}
 
-/* ============ ONBOARDING ============ */
-.onboarding-overlay{
-  position:fixed; inset:0; background:var(--bg); z-index:100;
-  display:none; flex-direction:column; opacity:0; transition:opacity .3s;
-}
-.onboarding-overlay.show{display:flex; opacity:1;}
-.onboarding-skip{
-  position:absolute; top:16px; right:16px; z-index:101;
-  background:var(--panel2); border:1px solid var(--border); color:var(--muted);
-  width:40px; height:40px; border-radius:50%; cursor:pointer;
-  display:flex; align-items:center; justify-content:center; transition:.2s;
-}
-.onboarding-skip:hover{color:var(--text); border-color:var(--muted);}
-.onboarding-skip svg{width:20px; height:20px;}
-.onboarding-slides{
-  flex:1; display:flex; overflow:hidden; width:100%;
-  transition:transform .35s ease;
-}
-.onboarding-slide{
-  flex:0 0 100%; display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  padding:60px 32px 20px; text-align:center;
-}
-.onboarding-illustration{
-  width:120px; height:120px; border-radius:24px;
-  background:rgba(74,158,255,.1); border:1px solid rgba(74,158,255,.3);
-  display:flex; align-items:center; justify-content:center;
-  margin-bottom:28px; color:var(--accent);
-}
-.onboarding-illustration svg{width:64px; height:64px;}
-.onboarding-title{
-  font-size:22px; font-weight:700; color:var(--text);
-  margin-bottom:12px; line-height:1.3;
-}
-.onboarding-text{
-  font-size:14px; color:var(--muted); line-height:1.5;
-  max-width:340px; margin-bottom:8px;
-}
-.onboarding-dots{
-  display:flex; justify-content:center; gap:8px;
-  padding:16px 0; flex-shrink:0;
-}
-.onboarding-dot{
-  width:8px; height:8px; border-radius:50%;
-  background:var(--border); transition:.25s;
-}
-.onboarding-dot.active{background:var(--accent); width:24px; border-radius:4px;}
-.onboarding-actions{
-  display:flex; gap:8px; padding:12px 24px 32px; flex-shrink:0;
-}
-.onboarding-actions .btn{
-  flex:1; padding:14px; font-size:15px;
-}
-
-/* ============ EMPTY STATE ============ */
+/* Empty state */
 .empty-state{
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; padding:32px 24px; height:100%;
@@ -580,6 +550,8 @@ footer svg{width:14px; height:14px;}
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnReshuffle">Пересоздать порядок</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnOnlyFav">Только избранные</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px" id="btnOnlyErrors">Тренировать ошибки</button>
+    <button class="btn btn-dark hidden" style="width:100%;margin-bottom:8px" id="btnEditCurrentTest">Редактировать тест</button>
+    <button class="btn btn-dark hidden" style="width:100%;margin-bottom:8px; border-color:var(--bad); color:var(--bad);" id="btnDeleteCurrentTest">Удалить тест</button>
     <button class="btn btn-dark" style="width:100%;margin-bottom:8px; border-color:var(--bad); color:var(--bad);" id="btnFinishSidebar">Завершить досрочно</button>
     <button class="btn btn-dark" style="width:100%" id="btnClearFav">Очистить избранное</button>
   </div>
@@ -599,7 +571,11 @@ footer svg{width:14px; height:14px;}
 <!-- Import modal -->
 <div class="modal-overlay" id="importModal">
   <div class="modal import-modal">
-    <div class="modal-title">Импорт теста</div>
+    <div class="modal-title" id="importModalTitle">Импорт теста</div>
+    <div class="import-edit-banner hidden" id="importEditBanner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Режим редактирования
+    </div>
     <div class="import-mode-tabs">
       <button class="import-mode-tab active" data-mode="raw">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -655,51 +631,6 @@ footer svg{width:14px; height:14px;}
 
 <canvas id="shareCanvas" style="display:none;"></canvas>
 
-<!-- Onboarding -->
-<div class="onboarding-overlay" id="onboardingOverlay">
-  <button class="onboarding-skip" id="onboardingSkipBtn" title="Пропустить">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-  </button>
-  <div class="onboarding-slides" id="onboardingSlides">
-    <div class="onboarding-slide">
-      <div class="onboarding-illustration">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      </div>
-      <div class="onboarding-title">Выберите тест</div>
-      <div class="onboarding-text">В вузе, на факультете, курсе и предмете — или импортируйте свой собственный тест в формате RAW или через карточный редактор.</div>
-    </div>
-    <div class="onboarding-slide">
-      <div class="onboarding-illustration">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      </div>
-      <div class="onboarding-title">Отвечайте на вопросы</div>
-      <div class="onboarding-text">Мгновенная проверка, избранное, заметки, перемешивание вопросов и вариантов. Таймер на тест и на каждый вопрос.</div>
-    </div>
-    <div class="onboarding-slide">
-      <div class="onboarding-illustration">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-      </div>
-      <div class="onboarding-title">Следите за прогрессом</div>
-      <div class="onboarding-text">Статистика, стрик, достижения, история попыток и банк ошибок. Всё синхронизируется через ваш Telegram-аккаунт.</div>
-    </div>
-  </div>
-  <div class="onboarding-dots" id="onboardingDots">
-    <div class="onboarding-dot active"></div>
-    <div class="onboarding-dot"></div>
-    <div class="onboarding-dot"></div>
-  </div>
-  <div class="onboarding-actions">
-    <button class="btn btn-dark" id="onboardingPrevBtn" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      Назад
-    </button>
-    <button class="btn btn-accent" id="onboardingNextBtn">
-      Далее
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-    </button>
-  </div>
-</div>
-
 <script>
 'use strict';
 
@@ -733,11 +664,9 @@ if (isTelegram) {
 
   if (tg.BackButton && typeof tg.BackButton.onClick === 'function') {
     tg.BackButton.onClick(() => {
-      const onboarding = document.getElementById('onboardingOverlay');
       const im = document.getElementById('importModal');
       const s1 = document.getElementById('sidebar');
       const s2 = document.getElementById('statsSidebar');
-      if (onboarding.classList.contains('show')) { closeOnboarding(); return; }
       if (im.classList.contains('show')) { closeImportModal(); return; }
       if (s1.classList.contains('show')) closeSidebar();
       else if (s2.classList.contains('show')) closeStats();
@@ -778,7 +707,7 @@ if (isTelegram) {
 }
 
 /* ============================================================
-   ICONS (all SVG)
+   ICONS
    ============================================================ */
 const ICON = {
   star: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
@@ -793,24 +722,18 @@ const ICON = {
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
   download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
-  external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
   code: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
   card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
-  minus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
   lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
   fire: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
   trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`,
   brain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"/></svg>`,
   target: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
   book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
-  bookFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
-  checkSquare: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
-  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
-  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.7L19.6 10.6 13.9 12.5 12 18.2 10.1 12.5 4.4 10.6 10.1 8.7z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>`,
   refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`,
-  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
   chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
   wifiOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
   database: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`,
@@ -827,13 +750,13 @@ const HISTORY_KEY = 'x7f9_history_v1';
 const ERRORS_KEY = 'x7f9_errors_v1';
 const PERSONAL_TESTS_KEY = 'x7f9_personal_tests_v1';
 const CACHE_PREFIX = 'x7f9_cache_';
-const ONBOARDING_KEY = 'x7f9_onboarded_v1';
 const IMPORT_DRAFT_KEY = 'x7f9_import_draft_v1';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
+let importEditId = null;
 
 let state = {
   favorites: {},
@@ -847,7 +770,6 @@ let state = {
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
 let navWindowStart = 0, navWindowEnd = 0;
 let currentCardIndex = -1;
-let onboardingIndex = 0;
 
 /* ============================================================
    UTILS
@@ -881,6 +803,7 @@ function getCurrentDateStr(){
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
 }
+function isPersonalTest(id){ return typeof id === 'string' && id.startsWith('personal_'); }
 
 function fetchJson(url){
   const ctrl = new AbortController();
@@ -921,9 +844,7 @@ function parse(raw){
 function questionsToRaw(questions){
   return questions.map(q => {
     const lines = [q.q];
-    q.opts.forEach((opt, i) => {
-      lines.push((q.correctSet.includes(i) ? '+ ' : '- ') + opt);
-    });
+    q.opts.forEach((opt, i) => { lines.push((q.correctSet.includes(i) ? '+ ' : '- ') + opt); });
     return lines.join('\n');
   }).join('\n\n');
 }
@@ -1064,6 +985,22 @@ function savePersonalTest(title, questions){
   savePersonalTests(personal);
   return id;
 }
+function updatePersonalTest(id, title, questions){
+  if (!isPersonalTest(id)) return false;
+  const personal = loadPersonalTests();
+  if (!personal[id]) return false;
+  personal[id] = { title: title || 'Мой тест', questions, created: new Date().toISOString() };
+  savePersonalTests(personal);
+  return true;
+}
+function deletePersonalTest(id){
+  if (!isPersonalTest(id)) return false;
+  const personal = loadPersonalTests();
+  if (!personal[id]) return false;
+  delete personal[id];
+  savePersonalTests(personal);
+  return true;
+}
 function renderPersonalTests(){
   const container = document.getElementById('personalTestsContainer');
   const personal = loadPersonalTests();
@@ -1077,7 +1014,14 @@ function renderPersonalTests(){
     const t = personal[id];
     const row = document.createElement('div');
     row.className = 'test-item-row';
-    row.innerHTML = `<div style="overflow:hidden;padding-right:8px;flex:1;"><div class="title">${escapeHtml(t.title)}<span class="personal-badge">${ICON.lock}только вы</span></div><div class="meta">Вопросов: ${t.questions.length}</div></div><button data-del="${id}" style="background:none;border:none;color:var(--bad);cursor:pointer;padding:4px;display:flex;flex-shrink:0;">${ICON.trash}</button>`;
+    row.innerHTML = `
+      <div style="overflow:hidden;padding-right:4px;flex:1;">
+        <div class="title">${escapeHtml(t.title)}<span class="personal-badge">${ICON.lock}только вы</span></div>
+        <div class="meta">Вопросов: ${t.questions.length}</div>
+      </div>
+      <button class="test-action-btn" data-edit="${id}" title="Редактировать">${ICON.edit}</button>
+      <button class="test-action-btn danger" data-del="${id}" title="Удалить">${ICON.trash}</button>
+    `;
     const openHandler = async (e) => {
       e.stopPropagation();
       if (state.session){
@@ -1088,19 +1032,24 @@ function renderPersonalTests(){
     };
     row.querySelector('.title').onclick = openHandler;
     row.querySelector('.meta').onclick = openHandler;
+    row.querySelector('[data-edit]').onclick = (e) => {
+      e.stopPropagation();
+      openImportModal(id);
+    };
     row.querySelector('[data-del]').onclick = async (e) => {
       e.stopPropagation();
       const ok = await uiConfirm({ title:'Удалить тест?', text:'«' + t.title + '» будет удалён безвозвратно.', icon:'danger', okText:'Удалить', cancelText:'Отмена', danger:true });
       if (!ok) return;
-      const p = loadPersonalTests(); delete p[id]; savePersonalTests(p);
+      deletePersonalTest(id);
       renderPersonalTests();
-      syncAllToCloud();
+      flushSaveNow();
     };
     list.appendChild(row);
   });
   container.innerHTML = ''; container.appendChild(details);
 }
 async function openPersonalTest(id){
+  if (!isPersonalTest(id)) return;
   const personal = loadPersonalTests();
   const t = personal[id];
   if (!t) return;
@@ -1174,7 +1123,7 @@ function flushSaveNow(){
 }
 
 /* ============================================================
-   CLOUD SYNC (merge, not replace)
+   CLOUD SYNC
    ============================================================ */
 const CLOUD_CHUNK = 3800;
 async function cloudSet(key, value){
@@ -1205,7 +1154,6 @@ async function cloudSetChunked(prefix, json){
 async function cloudGetChunked(prefix){
   let count = Number(await cloudGet(prefix + '_count') || 0);
   if (!count){
-    // fallback: try to read _0, _1, ... until null
     let i = 0;
     while (true){
       const p = await cloudGet(prefix + '_' + i);
@@ -1256,7 +1204,6 @@ async function syncAllFromCloud(){
     ]);
     let changed = false;
 
-    // errors: merge
     if (errRaw){
       try {
         const cloud = JSON.parse(errRaw);
@@ -1272,7 +1219,6 @@ async function syncAllFromCloud(){
       } catch(e){}
     }
 
-    // history: merge by (testId + date)
     if (histRaw){
       try {
         const cloud = JSON.parse(histRaw);
@@ -1288,7 +1234,6 @@ async function syncAllFromCloud(){
       } catch(e){}
     }
 
-    // favorites: merge
     if (favRaw){
       try {
         const cloud = JSON.parse(favRaw);
@@ -1297,7 +1242,6 @@ async function syncAllFromCloud(){
       } catch(e){}
     }
 
-    // settings: cloud overrides
     if (setRaw){
       try {
         const s = JSON.parse(setRaw);
@@ -1306,7 +1250,6 @@ async function syncAllFromCloud(){
       } catch(e){}
     }
 
-    // personal tests: merge by id, cloud wins if newer
     if (persRaw){
       try {
         const cloud = JSON.parse(persRaw);
@@ -1481,10 +1424,12 @@ function renderCardAt(idx){
     opts = state.session.qShuffledOpts[qIndex];
   }
   const explanation = q.explanation ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
+  const showEdit = isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
     <div class="q-header">
       <div class="q-titles"><div class="q-num">Вопрос ${idx+1} из ${state.session.order.length}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
       <div class="q-header-actions">
+        ${showEdit ? `<button class="edit-btn" data-edit-test="1" title="Редактировать тест">${ICON.edit}</button>` : ''}
         <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button>
         <button class="finish-btn" data-finish="1">${ICON.close}</button>
       </div>
@@ -1518,6 +1463,8 @@ function renderAllQuestions(){
   scrollToCard(state.session.pos); startQuestionTimer();
 }
 function attachEventsForCard(card, qIndex, idx){
+  const editBtn = card.querySelector('[data-edit-test]');
+  if (editBtn) editBtn.onclick = () => { if (isPersonalTest(CURRENT_TEST_ID)) openImportModal(CURRENT_TEST_ID); };
   const starBtn = card.querySelector('.star-btn');
   if (starBtn) starBtn.onclick = () => {
     if (state.favorites[qIndex]) delete state.favorites[qIndex]; else state.favorites[qIndex]=true;
@@ -1662,6 +1609,7 @@ function renderResult(){
   const pct = total ? Math.round(stats.good/total*100) : 0;
   const grade = pct>=90?'5':pct>=75?'4':pct>=60?'3':'2';
   const finishedSession = state.session;
+  const finishedTitle = CURRENT_TEST_TITLE || 'Тест';
   const skipped = total - stats.answered;
   appendHistory({
     testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
@@ -1670,7 +1618,6 @@ function renderResult(){
   });
   state.session = null;
   saveStateSync(); flushSaveNow();
-  // Reset title — fix bug with old title in header
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
@@ -1678,12 +1625,14 @@ function renderResult(){
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
   document.getElementById('navGrid').innerHTML='';
+  document.getElementById('btnEditCurrentTest').classList.add('hidden');
+  document.getElementById('btnDeleteCurrentTest').classList.add('hidden');
   haptic('impact', 'medium');
 
   const area = document.getElementById('quizArea');
   area.innerHTML = `
     <div class="result">
-      <div style="font-size:15px;color:var(--muted)">Тест завершён${finishedSession ? '' : ''}</div>
+      <div style="font-size:15px;color:var(--muted)">Тест завершён</div>
       <div class="grade">${grade}</div><div class="pct">${pct}% правильных</div>
       <div class="result-stats">
         <div>Верно: <b style="color:var(--good)">${stats.good}</b></div>
@@ -1715,9 +1664,8 @@ function renderResult(){
     });
     if (sk.length) startSession(sk);
   };
-  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total);
+  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle);
   updateStats();
-  // Show empty state if no test loaded
   setTimeout(renderEmptyState, 100);
 }
 
@@ -1730,6 +1678,8 @@ async function startSession(customOrder = null, restore = false){
   applyTitles(CURRENT_TEST_TITLE);
   document.getElementById('progressContainer').classList.remove('hidden');
   document.getElementById('navContainer').classList.remove('hidden');
+  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
+  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
   if (restore && state.session){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
@@ -1934,112 +1884,128 @@ function renderStatsView(){
 }
 
 /* ============================================================
-   SHARE (with user avatar + name + date)
+   SHARE (avatar with CORS fallback + initial)
    ============================================================ */
-async function shareResult(pct, grade, stats, total){
+async function shareResult(pct, grade, stats, total, testTitle){
   const canvas = document.getElementById('shareCanvas');
   const W = 600, H = 560;
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
 
-  // Background — site style
-  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
-  ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
+  const drawAll = async (withAvatar) => {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
 
-  // Top label
-  ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
+    // Background
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
 
-  // Title
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
-  const title = (CURRENT_TEST_TITLE || 'Тест').slice(0, 34);
-  ctx.fillText(title, W/2, 105);
+    // Top label
+    ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
 
-  // Accent line
-  ctx.fillStyle = '#4a9eff'; ctx.fillRect(W/2 - 30, 122, 60, 3);
+    // Title
+    ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText((testTitle || 'Тест').slice(0, 34), W/2, 105);
 
-  // Grade
-  const gradeColor = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
-  ctx.fillStyle = gradeColor; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
-  ctx.fillText(grade, W/2, 250);
+    // Accent line
+    ctx.fillStyle = '#4a9eff'; ctx.fillRect(W/2 - 30, 122, 60, 3);
 
-  // Pct
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText(pct + '% правильных', W/2, 295);
+    // Grade
+    const gradeColor = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
+    ctx.fillStyle = gradeColor; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
+    ctx.fillText(grade, W/2, 250);
 
-  // Progress bar
-  const barW = 360, barX = (W-barW)/2, barY = 320, barH = 6;
-  ctx.fillStyle = '#333'; ctx.fillRect(barX, barY, barW, barH);
-  ctx.fillStyle = gradeColor; ctx.fillRect(barX, barY, barW * (pct/100), barH);
+    // Pct
+    ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+    ctx.fillText(pct + '% правильных', W/2, 295);
 
-  // Stats row
-  ctx.font = '14px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#888';
-  const statsY = 365;
-  const colW = W / 4;
-  const cols = [
-    { label: 'Верно', val: stats.good, color: '#2ecc71' },
-    { label: 'Неверно', val: stats.bad, color: '#e74c3c' },
-    { label: 'Всего', val: total, color: '#e8e8e8' },
-    { label: 'Время', val: fmtTime(timeRemaining), color: '#e8e8e8' },
-  ];
-  cols.forEach((c, i) => {
-    const x = colW * i + colW/2;
-    ctx.fillStyle = c.color;
-    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(String(c.val), x, statsY);
+    // Progress bar
+    const barW = 360, barX = (W-barW)/2, barY = 320, barH = 6;
+    ctx.fillStyle = '#333'; ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = gradeColor; ctx.fillRect(barX, barY, barW * (pct/100), barH);
+
+    // Stats row
     ctx.fillStyle = '#888';
-    ctx.font = '11px system-ui, -apple-system, sans-serif';
-    ctx.fillText(c.label, x, statsY + 18);
-  });
+    const statsY = 365;
+    const colW = W / 4;
+    const cols = [
+      { label: 'Верно', val: stats.good, color: '#2ecc71' },
+      { label: 'Неверно', val: stats.bad, color: '#e74c3c' },
+      { label: 'Всего', val: total, color: '#e8e8e8' },
+      { label: 'Время', val: fmtTime(timeRemaining), color: '#e8e8e8' },
+    ];
+    cols.forEach((c, i) => {
+      const x = colW * i + colW/2;
+      ctx.fillStyle = c.color;
+      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(String(c.val), x, statsY);
+      ctx.fillStyle = '#888';
+      ctx.font = '11px system-ui, -apple-system, sans-serif';
+      ctx.fillText(c.label, x, statsY + 18);
+    });
 
-  // User block
-  const userName = getUserDisplayName();
-  const dateStr = getCurrentDateStr();
-  const avatarUrl = getUserAvatarUrl();
-  const blockX = 48, blockY = H - 130, blockW = W - 96, blockH = 76;
-  ctx.fillStyle = '#1f1f1f';
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 1;
-  roundRect(ctx, blockX, blockY, blockW, blockH, 12);
-  ctx.fill();
-  ctx.stroke();
+    // User block
+    const userName = getUserDisplayName();
+    const dateStr = getCurrentDateStr();
+    const blockX = 48, blockY = H - 130, blockW = W - 96, blockH = 76;
+    ctx.fillStyle = '#1f1f1f';
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    roundRect(ctx, blockX, blockY, blockW, blockH, 12);
+    ctx.fill();
+    ctx.stroke();
 
-  // Avatar circle
-  const avSize = 48;
-  const avX = blockX + 16, avY = blockY + (blockH - avSize)/2;
-  const initial = (userName || 'П')[0].toUpperCase();
+    const avSize = 48;
+    const avX = blockX + 16, avY = blockY + (blockH - avSize)/2;
+    const initial = (userName || 'П')[0].toUpperCase();
 
-  if (avatarUrl){
-    try {
-      const img = await loadImage(avatarUrl);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(avX + avSize/2, avY + avSize/2, avSize/2, 0, Math.PI*2);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(img, avX, avY, avSize, avSize);
-      ctx.restore();
-    } catch(e){
+    let avatarDrawn = false;
+    if (withAvatar) {
+      try {
+        const img = await loadImage(getUserAvatarUrl());
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avX + avSize/2, avY + avSize/2, avSize/2, 0, Math.PI*2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(img, avX, avY, avSize, avSize);
+        ctx.restore();
+        avatarDrawn = true;
+      } catch(e){ /* fall through to initial */ }
+    }
+    if (!avatarDrawn) {
       drawInitialAvatar(ctx, avX, avY, avSize, initial);
     }
-  } else {
-    drawInitialAvatar(ctx, avX, avY, avSize, initial);
+
+    // Name
+    ctx.fillStyle = '#e8e8e8';
+    ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(userName, avX + avSize + 14, blockY + 32);
+
+    // Date
+    ctx.fillStyle = '#888';
+    ctx.font = '13px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Дата: ' + dateStr, avX + avSize + 14, blockY + 52);
+
+    return ctx;
+  };
+
+  // Try with avatar; if toDataURL throws (tainted), redraw without avatar.
+  let dataUrl = null;
+  try {
+    await drawAll(true);
+    dataUrl = canvas.toDataURL('image/png');
+  } catch(e){
+    console.warn('Canvas tainted, redrawing without avatar:', e);
+    try {
+      await drawAll(false);
+      dataUrl = canvas.toDataURL('image/png');
+    } catch(e2){
+      console.error('Canvas still failing:', e2);
+      return;
+    }
   }
-
-  // Name
-  ctx.fillStyle = '#e8e8e8';
-  ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(userName, avX + avSize + 14, blockY + 32);
-
-  // Date
-  ctx.fillStyle = '#888';
-  ctx.font = '13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Дата: ' + dateStr, avX + avSize + 14, blockY + 52);
-
-  const dataUrl = canvas.toDataURL('image/png');
   showShareModal(dataUrl);
 }
 
@@ -2053,12 +2019,15 @@ function roundRect(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 function drawInitialAvatar(ctx, x, y, size, initial){
-  ctx.fillStyle = '#4a9eff';
+  ctx.fillStyle = '#1f1f1f';
   ctx.beginPath();
   ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2);
   ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(initial, x + size/2, y + size/2 + 1);
@@ -2066,11 +2035,18 @@ function drawInitialAvatar(ctx, x, y, size, initial){
   ctx.textAlign = 'left';
 }
 function loadImage(url){
+  if (!url) return Promise.reject(new Error('no url'));
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = reject;
+    img.onerror = () => {
+      // retry without crossOrigin
+      const img2 = new Image();
+      img2.onload = () => resolve(img2);
+      img2.onerror = reject;
+      img2.src = url;
+    };
+    img.crossOrigin = 'anonymous';
     img.src = url;
   });
 }
@@ -2133,7 +2109,7 @@ function saveFallback(dataUrl){
   }
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = 'result_' + (CURRENT_TEST_ID||'test') + '.png';
+  a.download = 'result.png';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function dataURLToBlob(dataUrl){
@@ -2169,90 +2145,17 @@ document.addEventListener('keydown', e => { if (e.key==='Escape' && document.get
 document.getElementById('uiModal').addEventListener('click', e => { if (e.target.id==='uiModal') _closeModal(false); });
 
 /* ============================================================
-   ONBOARDING
-   ============================================================ */
-function shouldShowOnboarding(){
-  try {
-    if (localStorage.getItem(ONBOARDING_KEY) === '1') return false;
-    if (loadHistory().length > 0) return false;
-    if (Object.keys(loadPersonalTests()).length > 0) return false;
-    return true;
-  } catch(e){ return false; }
-}
-function openOnboarding(){
-  onboardingIndex = 0;
-  updateOnboardingUI();
-  const ov = document.getElementById('onboardingOverlay');
-  ov.classList.add('show');
-  if (tg?.BackButton) tg.BackButton.show();
-}
-function closeOnboarding(save = true){
-  const ov = document.getElementById('onboardingOverlay');
-  ov.classList.remove('show');
-  if (save){
-    try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e){}
-    syncAllToCloud();
-  }
-  if (tg?.BackButton) tg.BackButton.hide();
-}
-function updateOnboardingUI(){
-  const slides = document.getElementById('onboardingSlides');
-  slides.style.transform = `translateX(-${onboardingIndex * 100}%)`;
-  const dots = document.querySelectorAll('.onboarding-dot');
-  dots.forEach((d, i) => d.classList.toggle('active', i === onboardingIndex));
-  const prevBtn = document.getElementById('onboardingPrevBtn');
-  const nextBtn = document.getElementById('onboardingNextBtn');
-  if (onboardingIndex === 0){
-    prevBtn.style.display = 'none';
-  } else {
-    prevBtn.style.display = 'flex';
-  }
-  if (onboardingIndex === 2){
-    nextBtn.innerHTML = 'Начать ' + ICON.check;
-  } else {
-    nextBtn.innerHTML = 'Далее ' + ICON.chevronRight;
-  }
-}
-document.getElementById('onboardingSkipBtn').onclick = () => closeOnboarding();
-document.getElementById('onboardingPrevBtn').onclick = () => { if (onboardingIndex > 0){ onboardingIndex--; haptic('select'); updateOnboardingUI(); } };
-document.getElementById('onboardingNextBtn').onclick = () => {
-  if (onboardingIndex < 2){ onboardingIndex++; haptic('select'); updateOnboardingUI(); }
-  else closeOnboarding();
-};
-// Swipe support
-(function setupOnboardingSwipe(){
-  const slides = document.getElementById('onboardingSlides');
-  let startX = 0, startY = 0, dragging = false;
-  slides.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) return;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-    dragging = true;
-  }, { passive: true });
-  slides.addEventListener('touchend', e => {
-    if (!dragging) return;
-    dragging = false;
-    const dx = (e.changedTouches[0].clientX - startX);
-    const dy = (e.changedTouches[0].clientY - startY);
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
-    if (dx < 0 && onboardingIndex < 2){ onboardingIndex++; haptic('select'); updateOnboardingUI(); }
-    else if (dx > 0 && onboardingIndex > 0){ onboardingIndex--; haptic('select'); updateOnboardingUI(); }
-  }, { passive: true });
-})();
-
-/* ============================================================
    EMPTY STATE
    ============================================================ */
 function renderEmptyState(){
   const el = document.getElementById('emptyState');
   if (!el) return;
-  if (state.session) return; // quiz is active
+  if (state.session) return;
   const personal = loadPersonalTests();
   const personalCount = Object.keys(personal).length;
   const history = loadHistory();
   const cached = getCachedTests();
   const offline = !navigator.onLine;
-  const hasDB = !!DB && DB.universities && DB.universities.length > 0;
   const noInternet = offline && cached.length === 0 && personalCount === 0;
 
   let html = `
@@ -2270,20 +2173,11 @@ function renderEmptyState(){
 
   if (!noInternet){
     html += `
-      <button class="btn btn-accent" id="emptyChooseBtn">
-        ${ICON.book}
-        Выбрать тест
-      </button>
-      <button class="btn btn-dark" id="emptyImportBtn">
-        ${ICON.upload}
-        Импортировать свой
-      </button>
+      <button class="btn btn-accent" id="emptyChooseBtn">${ICON.book} Выбрать тест</button>
+      <button class="btn btn-dark" id="emptyImportBtn">${ICON.upload} Импортировать свой</button>
     `;
     if (personalCount > 0){
       html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
-    }
-    if (history.length > 0){
-      html += `<button class="btn btn-dark" id="emptyLastBtn">${ICON.refresh} Продолжить последний</button>`;
     }
   } else {
     html += `<button class="btn btn-accent" id="emptyRetryBtn">${ICON.refresh} Повторить</button>`;
@@ -2295,10 +2189,7 @@ function renderEmptyState(){
 
   if (cached.length > 0 && noInternet){
     html += `
-      <div class="empty-cache-info">
-        ${ICON.database}
-        Доступно из кэша: ${cached.length}
-      </div>
+      <div class="empty-cache-info">${ICON.database} Доступно из кэша: ${cached.length}</div>
       <div class="empty-cache-list">
         ${cached.slice(0, 5).map(c => `
           <div class="empty-cache-item" data-cache-id="${escapeHtml(c.id)}">
@@ -2320,7 +2211,6 @@ function renderEmptyState(){
 
   el.innerHTML = html;
 
-  // Bind events
   const chooseBtn = document.getElementById('emptyChooseBtn');
   if (chooseBtn) chooseBtn.onclick = () => { openSidebar(); };
   const importBtn = document.getElementById('emptyImportBtn');
@@ -2332,8 +2222,6 @@ function renderEmptyState(){
       document.getElementById('personalTestsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 350);
   };
-  const lastBtn = document.getElementById('emptyLastBtn');
-  if (lastBtn) lastBtn.onclick = async () => { await restoreLastSession(); };
   const retryBtn = document.getElementById('emptyRetryBtn');
   if (retryBtn) retryBtn.onclick = () => { loadAndRenderHierarchy().then(() => renderEmptyState()); };
   el.querySelectorAll('[data-cache-id]').forEach(item => {
@@ -2346,11 +2234,7 @@ function renderEmptyState(){
         applyTitles(CURRENT_TEST_TITLE);
         QUESTIONS = parse(data.questions || data.raw || []);
         TOTAL = QUESTIONS.length;
-        state = {
-          favorites: {},
-          settings: state.settings,
-          session: null
-        };
+        state = { favorites: {}, settings: state.settings, session: null };
         updateStats();
         document.getElementById('sideMaxQ').textContent = TOTAL;
         await startSession();
@@ -2360,7 +2244,7 @@ function renderEmptyState(){
 }
 
 /* ============================================================
-   IMPORT MODAL (RAW + Card editor with mutual sync)
+   IMPORT MODAL
    ============================================================ */
 let importMode = 'raw';
 let importDraft = { title: '', rawText: '', cards: [] };
@@ -2385,9 +2269,28 @@ function clearImportDraft(){
   try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){}
 }
 
-function openImportModal(){
-  importDraft = loadImportDraft();
+function openImportModal(editId = null){
+  importEditId = null;
+  if (editId && isPersonalTest(editId)){
+    const personal = loadPersonalTests();
+    if (personal[editId]){
+      importEditId = editId;
+      const t = personal[editId];
+      importDraft = {
+        title: t.title || '',
+        rawText: questionsToRaw(t.questions),
+        cards: questionsToCards(t.questions)
+      };
+    } else {
+      return;
+    }
+  } else {
+    importDraft = loadImportDraft();
+  }
   importMode = 'raw';
+  document.getElementById('importModalTitle').textContent = importEditId ? 'Редактировать тест' : 'Импорт теста';
+  document.getElementById('importEditBanner').classList.toggle('hidden', !importEditId);
+  document.getElementById('importSaveBtn').textContent = importEditId ? 'Сохранить' : 'Добавить';
   document.getElementById('importTitleRaw').value = importDraft.title || '';
   document.getElementById('importTitleCard').value = importDraft.title || '';
   document.getElementById('importRawArea').value = importDraft.rawText || '';
@@ -2401,13 +2304,13 @@ function openImportModal(){
 function closeImportModal(){
   document.getElementById('importModal').classList.remove('show');
   if (tg?.BackButton) tg.BackButton.hide();
+  importEditId = null;
 }
 document.querySelectorAll('.import-mode-tab').forEach(tab => {
   tab.onclick = () => {
     const newMode = tab.dataset.mode;
     if (newMode === importMode) return;
     if (importMode === 'raw' && newMode === 'card'){
-      // RAW → Card: parse rawText into cards
       const rawText = document.getElementById('importRawArea').value;
       if (rawText.trim()){
         const qs = parse(rawText);
@@ -2419,7 +2322,6 @@ document.querySelectorAll('.import-mode-tab').forEach(tab => {
         importDraft.rawText = rawText;
       }
     } else if (importMode === 'card' && newMode === 'raw'){
-      // Card → RAW: convert cards to raw text
       const qs = cardsToQuestions(importDraft.cards);
       if (qs.length){
         importDraft.rawText = questionsToRaw(qs);
@@ -2434,7 +2336,7 @@ document.querySelectorAll('.import-mode-tab').forEach(tab => {
     saveImportDraft();
   };
 });
-document.getElementById('openImportBtn').onclick = openImportModal;
+document.getElementById('openImportBtn').onclick = () => openImportModal();
 document.getElementById('importCancelBtn').onclick = closeImportModal;
 document.getElementById('importModal').addEventListener('click', e => { if (e.target.id === 'importModal') closeImportModal(); });
 
@@ -2536,17 +2438,39 @@ document.getElementById('importSaveBtn').onclick = async () => {
     questions = cardsToQuestions(importDraft.cards);
   }
   if (!questions.length){ await uiAlert({ title:'Нет вопросов', text:'Не найдено ни одного вопроса с правильным ответом.', icon:'warn' }); return; }
-  savePersonalTest(title, questions);
-  clearImportDraft();
-  closeImportModal();
-  renderPersonalTests();
-  flushSaveNow();
-  haptic('notify', 'success');
-  await uiAlert({
-    title:'Тест добавлен',
-    text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`,
-    icon:'info'
-  });
+
+  if (importEditId){
+    if (!isPersonalTest(importEditId)){ await uiAlert({ title:'Ошибка', text:'Можно редактировать только свои тесты.', icon:'danger' }); return; }
+    const ok = updatePersonalTest(importEditId, title, questions);
+    if (!ok){ await uiAlert({ title:'Ошибка', text:'Не удалось обновить тест.', icon:'danger' }); return; }
+    if (CURRENT_TEST_ID === importEditId){
+      CURRENT_TEST_TITLE = title;
+      QUESTIONS = questions;
+      TOTAL = QUESTIONS.length;
+      applyTitles(CURRENT_TEST_TITLE);
+      if (state.session){
+        state.session = null;
+        await startSession();
+      }
+    }
+    closeImportModal();
+    renderPersonalTests();
+    flushSaveNow();
+    haptic('notify', 'success');
+    await uiAlert({ title:'Сохранено', text:`«${title}» обновлён — ${questions.length} вопросов.`, icon:'info' });
+  } else {
+    savePersonalTest(title, questions);
+    clearImportDraft();
+    closeImportModal();
+    renderPersonalTests();
+    flushSaveNow();
+    haptic('notify', 'success');
+    await uiAlert({
+      title:'Тест добавлен',
+      text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`,
+      icon:'info'
+    });
+  }
   renderEmptyState();
 };
 
@@ -2665,7 +2589,6 @@ async function restoreLastSession(){
     state.favorites = s.favorites || {};
     if (s.settings) state.settings = { ...state.settings, ...s.settings };
     if (!s.session){
-      // Session is null (finished) — reset title
       applyTitles(null);
       CURRENT_TEST_ID = null;
       CURRENT_TEST_TITLE = null;
@@ -2736,6 +2659,8 @@ function updateSidebarUI(){
   document.querySelectorAll('[data-limit]').forEach(btn => { btn.classList.remove('btn-active-toggle'); btn.classList.add('btn-dark'); });
   if (state.settings.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
   else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
+  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
+  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
 }
 
 chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
@@ -2761,6 +2686,34 @@ document.getElementById('btnOnlyErrors').onclick = async () => {
   const errs = getErrorQuestions(CURRENT_TEST_ID);
   if (!errs.length){ await uiAlert({ title:'Банк ошибок пуст', text:'Вы пока не ошибались в этом тесте.', icon:'info' }); return; }
   await startSession(errs); closeSidebar();
+};
+document.getElementById('btnEditCurrentTest').onclick = () => {
+  if (!isPersonalTest(CURRENT_TEST_ID)) return;
+  closeSidebar();
+  openImportModal(CURRENT_TEST_ID);
+};
+document.getElementById('btnDeleteCurrentTest').onclick = async () => {
+  if (!isPersonalTest(CURRENT_TEST_ID)) return;
+  const personal = loadPersonalTests();
+  const t = personal[CURRENT_TEST_ID];
+  if (!t) return;
+  const ok = await uiConfirm({ title:'Удалить тест?', text:'«' + t.title + '» будет удалён безвозвратно.', icon:'danger', okText:'Удалить', cancelText:'Отмена', danger:true });
+  if (!ok) return;
+  const idToDelete = CURRENT_TEST_ID;
+  deletePersonalTest(idToDelete);
+  state.session = null;
+  CURRENT_TEST_ID = null;
+  CURRENT_TEST_TITLE = null;
+  try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  applyTitles(null);
+  document.getElementById('btnEditCurrentTest').classList.add('hidden');
+  document.getElementById('btnDeleteCurrentTest').classList.add('hidden');
+  document.getElementById('progressContainer').classList.add('hidden');
+  document.getElementById('navContainer').classList.add('hidden');
+  closeSidebar();
+  renderPersonalTests();
+  flushSaveNow();
+  renderEmptyState();
 };
 document.getElementById('btnFinishSidebar').onclick = async () => { if (!state.session){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; } const ok = await uiConfirm({ title:'Завершить досрочно?', text:'Неотвеченные вопросы будут засчитаны как пропущенные.', icon:'danger', okText:'Завершить', cancelText:'Отмена', danger:true }); if (ok){ closeSidebar(); renderResult(); } };
 document.getElementById('btnClearFav').onclick = async () => { const ok = await uiConfirm({ title:'Очистить избранное?', text:'Все вопросы будут удалены из избранного.', icon:'warn', okText:'Очистить', cancelText:'Отмена' }); if (ok){ state.favorites = {}; saveStateSync(); updateStats(); flushSaveNow(); closeSidebar(); } };
@@ -2788,12 +2741,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await loadAndRenderHierarchy();
   renderPersonalTests();
   await restoreLastSession();
-  // Show empty state or onboarding
-  if (shouldShowOnboarding()){
-    openOnboarding();
-  } else {
-    if (!state.session) renderEmptyState();
-  }
+  if (!state.session) renderEmptyState();
 })();
 </script>
 </body>
