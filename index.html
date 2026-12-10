@@ -158,7 +158,6 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 footer{text-align:center; color:var(--muted); font-size:12px; padding:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:6px;}
 footer svg{width:14px; height:14px;}
 
-/* Sidebar */
 .sidebar-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20; display:none; opacity:0; transition:opacity .2s;}
 .sidebar-overlay.show{display:block; opacity:1;}
 .sidebar{position:fixed; top:0; right:-100%; width:100%; max-width:340px; height:100%; background:var(--panel); z-index:21; border-left:1px solid var(--border); padding:16px; overflow-y:auto; transition:right .3s; display:flex; flex-direction:column; gap:16px;}
@@ -169,7 +168,6 @@ footer svg{width:14px; height:14px;}
 .sidebar-header .icon-btn:hover{color:var(--text); background:var(--panel2);}
 .sidebar-header .icon-btn svg{width:22px; height:22px;}
 
-/* User block — gray fallback avatar */
 .user-block{display:flex; align-items:center; gap:12px; background:var(--panel2); padding:12px; border-radius:var(--radius); border:1px solid var(--border);}
 .user-avatar{
   width:44px; height:44px; border-radius:50%;
@@ -222,14 +220,12 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .test-action-btn.danger:hover{color:var(--bad);}
 .test-action-btn svg{width:16px; height:16px;}
 
-/* Result */
 .result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
 .result .grade{font-size:56px; font-weight:800; color:var(--text); margin:8px 0;}
 .result .pct{font-size:18px; color:var(--muted); margin-bottom:20px;}
 .result-stats{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;}
 .result-stats div{background:var(--panel2); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--text);}
 
-/* Modal */
 .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .2s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);}
 .modal-overlay.show{display:flex; opacity:1;}
 .modal{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 20px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.2); transform:scale(.92); transition:transform .2s;}
@@ -244,7 +240,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .modal-actions .btn{flex:1; padding:11px 14px; font-size:14px;}
 .modal-image{width:100%; border-radius:8px; margin:8px 0; display:block;}
 
-/* Stats view */
 .stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%;}
 .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
 .stat-card h4{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; font-weight:700;}
@@ -267,7 +262,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .streak-fire{display:flex; align-items:center; gap:6px; font-size:20px; font-weight:700;}
 .streak-fire svg{width:28px; height:28px; color:var(--warn);}
 
-/* Import button */
 .import-btn{
   width:100%; background:var(--panel2); border:1px dashed var(--border);
   color:var(--text); padding:12px; border-radius:8px; cursor:pointer;
@@ -277,7 +271,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .import-btn:hover{border-color:var(--accent); color:var(--accent);}
 .import-btn svg{width:20px; height:20px;}
 
-/* Import modal */
 .import-modal{max-width:520px; max-height:90vh; display:flex; flex-direction:column;}
 .import-modal .modal-title{text-align:left; margin-bottom:12px;}
 .import-mode-tabs{display:flex; gap:4px; background:var(--panel2); padding:4px; border-radius:8px; margin-bottom:12px;}
@@ -351,7 +344,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .personal-badge{display:inline-flex; align-items:center; gap:3px; background:rgba(241,196,15,.15); color:var(--star); padding:1px 5px; border-radius:3px; font-size:9px; font-weight:600; margin-left:4px; vertical-align:middle;}
 .personal-badge svg{width:10px; height:10px;}
 
-/* Empty state */
 .empty-state{
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; padding:32px 24px; height:100%;
@@ -568,7 +560,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   <div class="stats-view" id="statsView"></div>
 </div>
 
-<!-- Import modal -->
 <div class="modal-overlay" id="importModal">
   <div class="modal import-modal">
     <div class="modal-title" id="importModalTitle">Импорт теста</div>
@@ -619,7 +610,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   </div>
 </div>
 
-<!-- Modal -->
 <div class="modal-overlay" id="uiModal">
   <div class="modal" id="uiModalBox">
     <div class="modal-icon" id="uiModalIcon"></div>
@@ -743,6 +733,7 @@ const ICON = {
    CONSTANTS
    ============================================================ */
 const RAW_BASE = 'https://raw.githubusercontent.com';
+const RAW_BRANCH = 'main'; // 25
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
 const META_SUFFIX = '_meta';
@@ -754,6 +745,8 @@ const IMPORT_DRAFT_KEY = 'x7f9_import_draft_v1';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
+const CLOUD_CHUNK = 3800;
+const CLOUD_CONCURRENCY = 5; // 22
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 let importEditId = null;
@@ -776,7 +769,7 @@ let currentCardIndex = -1;
    ============================================================ */
 function shuffle(arr){ const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function fmtTime(sec){ const m = Math.floor(sec/60), s = sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
-function escapeHtml(s){ return String(s).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>"'`/]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','/':'&#47;'}[c])); } // 24
 function todayKey(){ return new Date().toISOString().slice(0,10); }
 function uid(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function haptic(type, style){
@@ -793,9 +786,7 @@ function getUserDisplayName(){
   const n = (u.first_name || '') + (u.last_name ? ' ' + u.last_name : '');
   return n.trim() || u.username || 'Пользователь';
 }
-function getUserAvatarUrl(){
-  return tg?.initDataUnsafe?.user?.photo_url || null;
-}
+function getUserAvatarUrl(){ return tg?.initDataUnsafe?.user?.photo_url || null; }
 function getCurrentDateStr(){
   const d = new Date();
   const dd = String(d.getDate()).padStart(2,'0');
@@ -812,7 +803,7 @@ function fetchJson(url){
     .then(r => { clearTimeout(timer); if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
     .catch(e => { clearTimeout(timer); throw e; });
 }
-function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/main/${file}`); }
+function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/${RAW_BRANCH}/${file}`); } // 25
 
 /* ============================================================
    PARSE
@@ -1032,10 +1023,7 @@ function renderPersonalTests(){
     };
     row.querySelector('.title').onclick = openHandler;
     row.querySelector('.meta').onclick = openHandler;
-    row.querySelector('[data-edit]').onclick = (e) => {
-      e.stopPropagation();
-      openImportModal(id);
-    };
+    row.querySelector('[data-edit]').onclick = (e) => { e.stopPropagation(); openImportModal(id); };
     row.querySelector('[data-del]').onclick = async (e) => {
       e.stopPropagation();
       const ok = await uiConfirm({ title:'Удалить тест?', text:'«' + t.title + '» будет удалён безвозвратно.', icon:'danger', okText:'Удалить', cancelText:'Отмена', danger:true });
@@ -1115,20 +1103,38 @@ function saveSessionMeta(){
     }));
   } catch(e){}
 }
+// 21. Debounce 500ms for cloud sync
 let _cloudTimer = null;
 function flushSaveNow(){
   saveSessionMeta(); saveStateImmediate();
   if (_cloudTimer) clearTimeout(_cloudTimer);
-  _cloudTimer = setTimeout(() => { _cloudTimer = null; syncAllToCloud(); }, 300);
+  _cloudTimer = setTimeout(() => { _cloudTimer = null; syncAllToCloud(); }, 500);
 }
 
 /* ============================================================
    CLOUD SYNC
    ============================================================ */
-const CLOUD_CHUNK = 3800;
 async function cloudSet(key, value){
-  if (!(tg && tg.CloudStorage)) return;
-  return new Promise(resolve => { try { tg.CloudStorage.setItem(key, value, () => resolve()); } catch(e){ resolve(); } });
+  if (!(tg && tg.CloudStorage)) return false;
+  return new Promise(resolve => {
+    try {
+      tg.CloudStorage.setItem(key, value, (err) => {
+        if (err) {
+          console.warn('CloudStorage quota/error for key:', key, err);
+          if (!window._quotaNotified) {
+            window._quotaNotified = true;
+            uiAlert({
+              title: 'Облако переполнено',
+              text: 'Не удалось сохранить данные в Telegram CloudStorage. Удалите старые личные тесты или очистите историю.',
+              icon: 'warn'
+            });
+            setTimeout(() => { window._quotaNotified = false; }, 10000);
+          }
+          resolve(false);
+        } else resolve(true);
+      });
+    } catch(e){ resolve(false); }
+  });
 }
 async function cloudGet(key){
   if (!(tg && tg.CloudStorage)) return null;
@@ -1143,10 +1149,9 @@ async function cloudSetChunked(prefix, json){
   for (let i=0;i<json.length;i+=CLOUD_CHUNK) chunks.push(json.slice(i, i+CLOUD_CHUNK));
   const oldCount = Number(await cloudGet(prefix + '_count') || 0);
   await cloudSet(prefix + '_count', String(chunks.length));
-  const CONCURRENCY = 5;
-  for (let i=0;i<chunks.length;i+=CONCURRENCY){
+  for (let i=0;i<chunks.length;i+=CLOUD_CONCURRENCY){ // 22
     const batch = [];
-    for (let j=i;j<Math.min(i+CONCURRENCY, chunks.length);j++) batch.push(cloudSet(prefix + '_' + j, chunks[j]));
+    for (let j=i;j<Math.min(i+CLOUD_CONCURRENCY, chunks.length);j++) batch.push(cloudSet(prefix + '_' + j, chunks[j]));
     await Promise.all(batch);
   }
   for (let i=chunks.length;i<oldCount;i++) await cloudRemove(prefix + '_' + i);
@@ -1165,10 +1170,9 @@ async function cloudGetChunked(prefix){
   }
   if (!count) return null;
   const parts = [];
-  const CONCURRENCY = 5;
-  for (let i=0;i<count;i+=CONCURRENCY){
+  for (let i=0;i<count;i+=CLOUD_CONCURRENCY){ // 22
     const batch = [];
-    for (let j=i;j<Math.min(i+CONCURRENCY, count);j++){
+    for (let j=i;j<Math.min(i+CLOUD_CONCURRENCY, count);j++){
       batch.push(cloudGet(prefix + '_' + j).then(p => ({ j, p })));
     }
     const results = await Promise.all(batch);
@@ -1203,7 +1207,6 @@ async function syncAllFromCloud(){
       cloudGetChunked('x7f9_sync_personal'),
     ]);
     let changed = false;
-
     if (errRaw){
       try {
         const cloud = JSON.parse(errRaw);
@@ -1218,7 +1221,6 @@ async function syncAllFromCloud(){
         changed = true;
       } catch(e){}
     }
-
     if (histRaw){
       try {
         const cloud = JSON.parse(histRaw);
@@ -1233,7 +1235,6 @@ async function syncAllFromCloud(){
         changed = true;
       } catch(e){}
     }
-
     if (favRaw){
       try {
         const cloud = JSON.parse(favRaw);
@@ -1241,7 +1242,6 @@ async function syncAllFromCloud(){
         changed = true;
       } catch(e){}
     }
-
     if (setRaw){
       try {
         const s = JSON.parse(setRaw);
@@ -1249,7 +1249,6 @@ async function syncAllFromCloud(){
         changed = true;
       } catch(e){}
     }
-
     if (persRaw){
       try {
         const cloud = JSON.parse(persRaw);
@@ -1265,7 +1264,6 @@ async function syncAllFromCloud(){
         changed = true;
       } catch(e){}
     }
-
     return changed;
   } catch(e){ console.warn('Cloud restore failed:', e); return false; }
 }
@@ -1884,47 +1882,30 @@ function renderStatsView(){
 }
 
 /* ============================================================
-   SHARE (avatar with CORS fallback + initial)
+   SHARE
    ============================================================ */
 async function shareResult(pct, grade, stats, total, testTitle){
   const canvas = document.getElementById('shareCanvas');
   const W = 600, H = 560;
-
   const drawAll = async (withAvatar) => {
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
-
-    // Background
     ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
     ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
     ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
-
-    // Top label
     ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
-
-    // Title
     ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
     ctx.fillText((testTitle || 'Тест').slice(0, 34), W/2, 105);
-
-    // Accent line
     ctx.fillStyle = '#4a9eff'; ctx.fillRect(W/2 - 30, 122, 60, 3);
-
-    // Grade
     const gradeColor = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
     ctx.fillStyle = gradeColor; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
     ctx.fillText(grade, W/2, 250);
-
-    // Pct
     ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
     ctx.fillText(pct + '% правильных', W/2, 295);
-
-    // Progress bar
     const barW = 360, barX = (W-barW)/2, barY = 320, barH = 6;
     ctx.fillStyle = '#333'; ctx.fillRect(barX, barY, barW, barH);
     ctx.fillStyle = gradeColor; ctx.fillRect(barX, barY, barW * (pct/100), barH);
-
-    // Stats row
     ctx.fillStyle = '#888';
     const statsY = 365;
     const colW = W / 4;
@@ -1943,8 +1924,6 @@ async function shareResult(pct, grade, stats, total, testTitle){
       ctx.font = '11px system-ui, -apple-system, sans-serif';
       ctx.fillText(c.label, x, statsY + 18);
     });
-
-    // User block
     const userName = getUserDisplayName();
     const dateStr = getCurrentDateStr();
     const blockX = 48, blockY = H - 130, blockW = W - 96, blockH = 76;
@@ -1954,11 +1933,9 @@ async function shareResult(pct, grade, stats, total, testTitle){
     roundRect(ctx, blockX, blockY, blockW, blockH, 12);
     ctx.fill();
     ctx.stroke();
-
     const avSize = 48;
     const avX = blockX + 16, avY = blockY + (blockH - avSize)/2;
     const initial = (userName || 'П')[0].toUpperCase();
-
     let avatarDrawn = false;
     if (withAvatar) {
       try {
@@ -1971,27 +1948,20 @@ async function shareResult(pct, grade, stats, total, testTitle){
         ctx.drawImage(img, avX, avY, avSize, avSize);
         ctx.restore();
         avatarDrawn = true;
-      } catch(e){ /* fall through to initial */ }
+      } catch(e){}
     }
     if (!avatarDrawn) {
       drawInitialAvatar(ctx, avX, avY, avSize, initial);
     }
-
-    // Name
     ctx.fillStyle = '#e8e8e8';
     ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(userName, avX + avSize + 14, blockY + 32);
-
-    // Date
     ctx.fillStyle = '#888';
     ctx.font = '13px system-ui, -apple-system, sans-serif';
     ctx.fillText('Дата: ' + dateStr, avX + avSize + 14, blockY + 52);
-
     return ctx;
   };
-
-  // Try with avatar; if toDataURL throws (tainted), redraw without avatar.
   let dataUrl = null;
   try {
     await drawAll(true);
@@ -2008,7 +1978,6 @@ async function shareResult(pct, grade, stats, total, testTitle){
   }
   showShareModal(dataUrl);
 }
-
 function roundRect(ctx, x, y, w, h, r){
   ctx.beginPath();
   ctx.moveTo(x+r, y);
@@ -2040,7 +2009,6 @@ function loadImage(url){
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => {
-      // retry without crossOrigin
       const img2 = new Image();
       img2.onload = () => resolve(img2);
       img2.onerror = reject;
@@ -2050,7 +2018,6 @@ function loadImage(url){
     img.src = url;
   });
 }
-
 function showShareModal(dataUrl){
   const ov = document.getElementById('uiModal');
   const iconEl = document.getElementById('uiModalIcon');
@@ -2073,7 +2040,6 @@ function showShareModal(dataUrl){
   actionsEl.appendChild(dlBtn);
   ov.classList.add('show');
 }
-
 async function saveShareImage(dataUrl){
   if (tg && tg.downloadFile){
     try {
@@ -2157,7 +2123,6 @@ function renderEmptyState(){
   const cached = getCachedTests();
   const offline = !navigator.onLine;
   const noInternet = offline && cached.length === 0 && personalCount === 0;
-
   let html = `
     <div class="empty-illustration">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -2168,49 +2133,24 @@ function renderEmptyState(){
     </div>
     <div class="empty-title">Добро пожаловать!</div>
     <div class="empty-subtitle">${noInternet ? 'Нет интернета. Проверьте подключение и попробуйте снова.' : 'Выберите тест из базы или импортируйте свой собственный.'}</div>
-    <div class="empty-actions">
-  `;
-
+    <div class="empty-actions">`;
   if (!noInternet){
-    html += `
-      <button class="btn btn-accent" id="emptyChooseBtn">${ICON.book} Выбрать тест</button>
-      <button class="btn btn-dark" id="emptyImportBtn">${ICON.upload} Импортировать свой</button>
-    `;
-    if (personalCount > 0){
-      html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
-    }
+    html += `<button class="btn btn-accent" id="emptyChooseBtn">${ICON.book} Выбрать тест</button>
+             <button class="btn btn-dark" id="emptyImportBtn">${ICON.upload} Импортировать свой</button>`;
+    if (personalCount > 0) html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
   } else {
     html += `<button class="btn btn-accent" id="emptyRetryBtn">${ICON.refresh} Повторить</button>`;
-    if (personalCount > 0){
-      html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
-    }
+    if (personalCount > 0) html += `<button class="btn btn-dark" id="emptyPersonalBtn">${ICON.lock} Мои тесты (${personalCount})</button>`;
   }
   html += `</div>`;
-
   if (cached.length > 0 && noInternet){
-    html += `
-      <div class="empty-cache-info">${ICON.database} Доступно из кэша: ${cached.length}</div>
-      <div class="empty-cache-list">
-        ${cached.slice(0, 5).map(c => `
-          <div class="empty-cache-item" data-cache-id="${escapeHtml(c.id)}">
-            <span class="t">${escapeHtml(c.title)}</span>
-            ${ICON.chevronRight}
-          </div>
-        `).join('')}
-      </div>
-    `;
+    html += `<div class="empty-cache-info">${ICON.database} Доступно из кэша: ${cached.length}</div>
+             <div class="empty-cache-list">${cached.slice(0, 5).map(c => `<div class="empty-cache-item" data-cache-id="${escapeHtml(c.id)}"><span class="t">${escapeHtml(c.title)}</span>${ICON.chevronRight}</div>`).join('')}</div>`;
   }
   if (noInternet && cached.length === 0){
-    html += `
-      <div class="empty-offline-info">
-        ${ICON.wifiOff}
-        Нет сохранённых тестов. Подключитесь к интернету, чтобы загрузить базу.
-      </div>
-    `;
+    html += `<div class="empty-offline-info">${ICON.wifiOff} Нет сохранённых тестов. Подключитесь к интернету, чтобы загрузить базу.</div>`;
   }
-
   el.innerHTML = html;
-
   const chooseBtn = document.getElementById('emptyChooseBtn');
   if (chooseBtn) chooseBtn.onclick = () => { openSidebar(); };
   const importBtn = document.getElementById('emptyImportBtn');
@@ -2218,9 +2158,7 @@ function renderEmptyState(){
   const personalBtn = document.getElementById('emptyPersonalBtn');
   if (personalBtn) personalBtn.onclick = () => {
     openSidebar();
-    setTimeout(() => {
-      document.getElementById('personalTestsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 350);
+    setTimeout(() => { document.getElementById('personalTestsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
   };
   const retryBtn = document.getElementById('emptyRetryBtn');
   if (retryBtn) retryBtn.onclick = () => { loadAndRenderHierarchy().then(() => renderEmptyState()); };
@@ -2249,7 +2187,6 @@ function renderEmptyState(){
 let importMode = 'raw';
 let importDraft = { title: '', rawText: '', cards: [] };
 let _importDraftTimer = null;
-
 function loadImportDraft(){
   try {
     const raw = localStorage.getItem(IMPORT_DRAFT_KEY);
@@ -2260,15 +2197,9 @@ function loadImportDraft(){
 }
 function saveImportDraft(){
   if (_importDraftTimer) clearTimeout(_importDraftTimer);
-  _importDraftTimer = setTimeout(() => {
-    _importDraftTimer = null;
-    try { localStorage.setItem(IMPORT_DRAFT_KEY, JSON.stringify(importDraft)); } catch(e){}
-  }, 300);
+  _importDraftTimer = setTimeout(() => { _importDraftTimer = null; try { localStorage.setItem(IMPORT_DRAFT_KEY, JSON.stringify(importDraft)); } catch(e){} }, 300);
 }
-function clearImportDraft(){
-  try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){}
-}
-
+function clearImportDraft(){ try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){} }
 function openImportModal(editId = null){
   importEditId = null;
   if (editId && isPersonalTest(editId)){
@@ -2276,14 +2207,8 @@ function openImportModal(editId = null){
     if (personal[editId]){
       importEditId = editId;
       const t = personal[editId];
-      importDraft = {
-        title: t.title || '',
-        rawText: questionsToRaw(t.questions),
-        cards: questionsToCards(t.questions)
-      };
-    } else {
-      return;
-    }
+      importDraft = { title: t.title || '', rawText: questionsToRaw(t.questions), cards: questionsToCards(t.questions) };
+    } else return;
   } else {
     importDraft = loadImportDraft();
   }
@@ -2314,19 +2239,11 @@ document.querySelectorAll('.import-mode-tab').forEach(tab => {
       const rawText = document.getElementById('importRawArea').value;
       if (rawText.trim()){
         const qs = parse(rawText);
-        if (qs.length){
-          importDraft.cards = questionsToCards(qs);
-          importDraft.rawText = rawText;
-        }
-      } else {
-        importDraft.rawText = rawText;
-      }
+        if (qs.length){ importDraft.cards = questionsToCards(qs); importDraft.rawText = rawText; }
+      } else { importDraft.rawText = rawText; }
     } else if (importMode === 'card' && newMode === 'raw'){
       const qs = cardsToQuestions(importDraft.cards);
-      if (qs.length){
-        importDraft.rawText = questionsToRaw(qs);
-        document.getElementById('importRawArea').value = importDraft.rawText;
-      }
+      if (qs.length){ importDraft.rawText = questionsToRaw(qs); document.getElementById('importRawArea').value = importDraft.rawText; }
     }
     importMode = newMode;
     document.querySelectorAll('.import-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === importMode));
@@ -2339,7 +2256,6 @@ document.querySelectorAll('.import-mode-tab').forEach(tab => {
 document.getElementById('openImportBtn').onclick = () => openImportModal();
 document.getElementById('importCancelBtn').onclick = closeImportModal;
 document.getElementById('importModal').addEventListener('click', e => { if (e.target.id === 'importModal') closeImportModal(); });
-
 document.getElementById('importFileBtn').onclick = () => document.getElementById('importFileInput').click();
 document.getElementById('importFileInput').onchange = async (e) => {
   const file = e.target.files?.[0];
@@ -2356,18 +2272,13 @@ document.getElementById('importFileInput').onchange = async (e) => {
   saveImportDraft();
   e.target.value = '';
 };
-
 document.getElementById('importTitleRaw').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleCard').value = e.target.value; saveImportDraft(); };
 document.getElementById('importTitleCard').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleRaw').value = e.target.value; saveImportDraft(); };
 document.getElementById('importRawArea').oninput = (e) => { importDraft.rawText = e.target.value; saveImportDraft(); };
-
 function renderCardEditor(){
   const ed = document.getElementById('cardEditor');
   ed.innerHTML = '';
-  if (!importDraft.cards.length){
-    ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>';
-    return;
-  }
+  if (!importDraft.cards.length){ ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>'; return; }
   importDraft.cards.forEach((card, ci) => {
     const item = document.createElement('div');
     item.className = 'card-item';
@@ -2378,8 +2289,7 @@ function renderCardEditor(){
       </div>
       <textarea class="card-q-input" data-q-input="${ci}" placeholder="Текст вопроса">${escapeHtml(card.q || '')}</textarea>
       <div data-opts="${ci}"></div>
-      <button class="card-add-opt" data-add-opt="${ci}">${ICON.plus} вариант</button>
-    `;
+      <button class="card-add-opt" data-add-opt="${ci}">${ICON.plus} вариант</button>`;
     const optsContainer = item.querySelector(`[data-opts="${ci}"]`);
     (card.opts || []).forEach((opt, oi) => {
       const row = document.createElement('div');
@@ -2387,8 +2297,7 @@ function renderCardEditor(){
       row.innerHTML = `
         <input type="checkbox" class="card-opt-cb" data-ci="${ci}" data-oi="${oi}" ${opt.correct ? 'checked' : ''}>
         <input type="text" class="card-opt-input" data-ci="${ci}" data-oi="${oi}" value="${escapeHtml(opt.text || '')}" placeholder="Вариант ответа">
-        <button class="card-opt-del" data-del-opt="${ci}" data-oi="${oi}">${ICON.close}</button>
-      `;
+        <button class="card-opt-del" data-del-opt="${ci}" data-oi="${oi}">${ICON.close}</button>`;
       optsContainer.appendChild(row);
     });
     item.querySelector('[data-del-card]').onclick = () => { importDraft.cards.splice(ci, 1); renderCardEditor(); saveImportDraft(); };
@@ -2438,7 +2347,6 @@ document.getElementById('importSaveBtn').onclick = async () => {
     questions = cardsToQuestions(importDraft.cards);
   }
   if (!questions.length){ await uiAlert({ title:'Нет вопросов', text:'Не найдено ни одного вопроса с правильным ответом.', icon:'warn' }); return; }
-
   if (importEditId){
     if (!isPersonalTest(importEditId)){ await uiAlert({ title:'Ошибка', text:'Можно редактировать только свои тесты.', icon:'danger' }); return; }
     const ok = updatePersonalTest(importEditId, title, questions);
@@ -2448,28 +2356,16 @@ document.getElementById('importSaveBtn').onclick = async () => {
       QUESTIONS = questions;
       TOTAL = QUESTIONS.length;
       applyTitles(CURRENT_TEST_TITLE);
-      if (state.session){
-        state.session = null;
-        await startSession();
-      }
+      if (state.session){ state.session = null; await startSession(); }
     }
-    closeImportModal();
-    renderPersonalTests();
-    flushSaveNow();
+    closeImportModal(); renderPersonalTests(); flushSaveNow();
     haptic('notify', 'success');
     await uiAlert({ title:'Сохранено', text:`«${title}» обновлён — ${questions.length} вопросов.`, icon:'info' });
   } else {
     savePersonalTest(title, questions);
-    clearImportDraft();
-    closeImportModal();
-    renderPersonalTests();
-    flushSaveNow();
+    clearImportDraft(); closeImportModal(); renderPersonalTests(); flushSaveNow();
     haptic('notify', 'success');
-    await uiAlert({
-      title:'Тест добавлен',
-      text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`,
-      icon:'info'
-    });
+    await uiAlert({ title:'Тест добавлен', text:`«${title}» — ${questions.length} вопросов.\n\nТест доступен только вам. Синхронизируется через ваш Telegram-аккаунт.`, icon:'info' });
   }
   renderEmptyState();
 };
@@ -2479,14 +2375,12 @@ document.getElementById('importSaveBtn').onclick = async () => {
    ============================================================ */
 const selUniversity = document.getElementById('selUniversity'), selFaculty = document.getElementById('selFaculty'), selCourse = document.getElementById('selCourse'), selSubject = document.getElementById('selSubject');
 const navLoading = document.getElementById('navLoading'), navError = document.getElementById('navError'), navRetryBtn = document.getElementById('navRetryBtn'), navSelectors = document.getElementById('navSelectors'), navEmpty = document.getElementById('navEmpty'), testListContainer = document.getElementById('testListContainer');
-
 function fillSelect(sel, items, placeholder){ sel.innerHTML = `<option value="">${placeholder}</option>` + items.map((item,i) => `<option value="${i}">${escapeHtml(item.name||'')}</option>`).join(''); }
 function resetSelect(sel, placeholder){ sel.innerHTML = `<option value="">${placeholder}</option>`; sel.disabled = true; }
 function getUni(){ return DB.universities[Number(selUniversity.value)]; }
 function getFac(){ const u=getUni(); return u&&u.faculties?u.faculties[Number(selFaculty.value)]:null; }
 function getCourse(){ const f=getFac(); return f&&f.courses?f.courses[Number(selCourse.value)]:null; }
 function getSubject(){ const c=getCourse(); return c&&c.subjects?c.subjects[Number(selSubject.value)]:null; }
-
 selUniversity.onchange = () => { resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const u=getUni(); if (u?.faculties?.length){ fillSelect(selFaculty,u.faculties,'Факультет'); selFaculty.disabled=false; } };
 selFaculty.onchange = () => { resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const f=getFac(); if (f?.courses?.length){ fillSelect(selCourse,f.courses,'Курс'); selCourse.disabled=false; } };
 selCourse.onchange = () => { resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const c=getCourse(); if (c?.subjects?.length){ fillSelect(selSubject,c.subjects,'Предмет'); selSubject.disabled=false; } };
@@ -2543,7 +2437,6 @@ selSubject.onchange = () => {
   });
   testListContainer.appendChild(details);
 };
-
 async function loadAndRenderHierarchy(){
   navLoading.style.display='flex'; navError.style.display='none'; navRetryBtn.style.display='none'; navSelectors.style.display='none'; navEmpty.style.display='none';
   try {
@@ -2588,13 +2481,7 @@ async function restoreLastSession(){
     const s = JSON.parse(raw);
     state.favorites = s.favorites || {};
     if (s.settings) state.settings = { ...state.settings, ...s.settings };
-    if (!s.session){
-      applyTitles(null);
-      CURRENT_TEST_ID = null;
-      CURRENT_TEST_TITLE = null;
-      try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
-      return false;
-    }
+    if (!s.session){ applyTitles(null); CURRENT_TEST_ID = null; CURRENT_TEST_TITLE = null; try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){} return false; }
     const metaRaw = localStorage.getItem(getSaveKey()+META_SUFFIX);
     const metaSession = metaRaw ? JSON.parse(metaRaw) : null;
     const order = metaSession?.order || s.session.order || [];
@@ -2622,7 +2509,6 @@ function openSidebar(){ overlay.classList.add('show'); sidebar.classList.add('sh
 function closeSidebar(){ overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) flushSaveNow(); }
 function openStats(){ renderStatsView(); statsOverlay.classList.add('show'); statsSidebar.classList.add('show'); if (tg?.BackButton) tg.BackButton.show(); }
 function closeStats(){ statsOverlay.classList.remove('show'); statsSidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); }
-
 document.getElementById('openSettingsBtn').onclick = openSidebar;
 document.getElementById('closeSettingsBtn').onclick = closeSidebar;
 overlay.onclick = closeSidebar;
@@ -2637,7 +2523,6 @@ const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = docu
 const testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput');
 const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
 const rangeFromInput = document.getElementById('rangeFromInput'), rangeToInput = document.getElementById('rangeToInput');
-
 function updateSidebarUI(){
   chkAnswerNow.checked = state.settings.answerNow;
   chkShuffleQ.checked = state.settings.shuffleQ;
@@ -2662,7 +2547,6 @@ function updateSidebarUI(){
   document.getElementById('btnEditCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
 }
-
 chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
 chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
 chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
@@ -2672,7 +2556,6 @@ sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTA
 document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); flushSaveNow(); }; });
 rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
 rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
-
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
 document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes*60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
@@ -2687,11 +2570,7 @@ document.getElementById('btnOnlyErrors').onclick = async () => {
   if (!errs.length){ await uiAlert({ title:'Банк ошибок пуст', text:'Вы пока не ошибались в этом тесте.', icon:'info' }); return; }
   await startSession(errs); closeSidebar();
 };
-document.getElementById('btnEditCurrentTest').onclick = () => {
-  if (!isPersonalTest(CURRENT_TEST_ID)) return;
-  closeSidebar();
-  openImportModal(CURRENT_TEST_ID);
-};
+document.getElementById('btnEditCurrentTest').onclick = () => { if (!isPersonalTest(CURRENT_TEST_ID)) return; closeSidebar(); openImportModal(CURRENT_TEST_ID); };
 document.getElementById('btnDeleteCurrentTest').onclick = async () => {
   if (!isPersonalTest(CURRENT_TEST_ID)) return;
   const personal = loadPersonalTests();
