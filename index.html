@@ -733,7 +733,7 @@ const ICON = {
    CONSTANTS
    ============================================================ */
 const RAW_BASE = 'https://raw.githubusercontent.com';
-const RAW_BRANCH = 'main'; // 25
+const RAW_BRANCH = 'main';
 const LAST_TEST_KEY = 'x7f9_state_restore';
 const SESSION_PREFIX = 'x7f9_session_';
 const META_SUFFIX = '_meta';
@@ -746,7 +746,7 @@ const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
 const CLOUD_CHUNK = 3800;
-const CLOUD_CONCURRENCY = 5; // 22
+const CLOUD_CONCURRENCY = 5;
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 let importEditId = null;
@@ -769,7 +769,7 @@ let currentCardIndex = -1;
    ============================================================ */
 function shuffle(arr){ const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function fmtTime(sec){ const m = Math.floor(sec/60), s = sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
-function escapeHtml(s){ return String(s).replace(/[&<>"'`/]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','/':'&#47;'}[c])); } // 24
+function escapeHtml(s){ return String(s).replace(/[&<>"'`/]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','/':'&#47;'}[c])); }
 function todayKey(){ return new Date().toISOString().slice(0,10); }
 function uid(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function haptic(type, style){
@@ -803,7 +803,7 @@ function fetchJson(url){
     .then(r => { clearTimeout(timer); if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
     .catch(e => { clearTimeout(timer); throw e; });
 }
-function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/${RAW_BRANCH}/${file}`); } // 25
+function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/${RAW_BRANCH}/${file}`); }
 
 /* ============================================================
    PARSE
@@ -1103,7 +1103,6 @@ function saveSessionMeta(){
     }));
   } catch(e){}
 }
-// 21. Debounce 500ms for cloud sync
 let _cloudTimer = null;
 function flushSaveNow(){
   saveSessionMeta(); saveStateImmediate();
@@ -1149,7 +1148,7 @@ async function cloudSetChunked(prefix, json){
   for (let i=0;i<json.length;i+=CLOUD_CHUNK) chunks.push(json.slice(i, i+CLOUD_CHUNK));
   const oldCount = Number(await cloudGet(prefix + '_count') || 0);
   await cloudSet(prefix + '_count', String(chunks.length));
-  for (let i=0;i<chunks.length;i+=CLOUD_CONCURRENCY){ // 22
+  for (let i=0;i<chunks.length;i+=CLOUD_CONCURRENCY){
     const batch = [];
     for (let j=i;j<Math.min(i+CLOUD_CONCURRENCY, chunks.length);j++) batch.push(cloudSet(prefix + '_' + j, chunks[j]));
     await Promise.all(batch);
@@ -1170,7 +1169,7 @@ async function cloudGetChunked(prefix){
   }
   if (!count) return null;
   const parts = [];
-  for (let i=0;i<count;i+=CLOUD_CONCURRENCY){ // 22
+  for (let i=0;i<count;i+=CLOUD_CONCURRENCY){
     const batch = [];
     for (let j=i;j<Math.min(i+CLOUD_CONCURRENCY, count);j++){
       batch.push(cloudGet(prefix + '_' + j).then(p => ({ j, p })));
@@ -2399,7 +2398,21 @@ selSubject.onchange = () => {
     const qCount = meta.questionCount || 0;
     const row = document.createElement('div');
     row.className='test-item-row';
-    row.innerHTML = `<div style="overflow:hidden;padding-right:8px;"><div class="title">${escapeHtml(title)}</div><div class="meta">Вопросов: ${qCount}</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+    row.innerHTML = `
+      <div style="overflow:hidden;padding-right:4px;flex:1;">
+        <div class="title">${escapeHtml(title)}</div>
+        <div class="meta">Вопросов: ${qCount}</div>
+      </div>
+      <button class="test-action-btn" data-share="${escapeHtml(tid)}" data-share-title="${escapeHtml(title)}" title="Поделиться">${ICON.share}</button>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    `;
+    const shareBtn = row.querySelector('[data-share]');
+    if (shareBtn) {
+      shareBtn.onclick = (e) => {
+        e.stopPropagation();
+        shareBaseTestLink(shareBtn.dataset.share, shareBtn.dataset.shareTitle);
+      };
+    }
     row.onclick = async () => {
       if (qCount===0){ await uiAlert({ title:'Пусто', text:'В этом тесте нет вопросов.', icon:'warn' }); return; }
       const isSameTest = (CURRENT_TEST_ID===tid);
@@ -2437,6 +2450,27 @@ selSubject.onchange = () => {
   });
   testListContainer.appendChild(details);
 };
+function shareBaseTestLink(testId, testTitle) {
+  const botName = 'ConsultantCloudbot';
+  const appName = 'link';
+  const startParam = 'test_' + encodeURIComponent(testId);
+  const url = `https://t.me/${botName}/${appName}?startapp=${startParam}`;
+  const text = `Пройди тест «${testTitle}»:`;
+  if (tg && tg.openTelegramLink) {
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+    tg.openTelegramLink(shareUrl);
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
+    }).catch(() => {
+      uiAlert({ title: 'Ссылка', text: url, icon: 'info' });
+    });
+    return;
+  }
+  uiAlert({ title: 'Ссылка', text: url, icon: 'info' });
+}
 async function loadAndRenderHierarchy(){
   navLoading.style.display='flex'; navError.style.display='none'; navRetryBtn.style.display='none'; navSelectors.style.display='none'; navEmpty.style.display='none';
   try {
