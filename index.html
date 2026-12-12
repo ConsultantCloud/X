@@ -315,7 +315,8 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .import-edit-banner svg{width:14px; height:14px; flex-shrink:0;}
 
 .card-editor{display:flex; flex-direction:column; gap:10px;}
-.card-item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px;}
+.card-item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; transition: outline .2s;}
+.card-item.highlighted{outline: 2px solid var(--accent); outline-offset: 2px;}
 .card-item-header{display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;}
 .card-del-btn{background:none; border:none; color:var(--bad); cursor:pointer; padding:2px; display:flex;}
 .card-del-btn svg{width:16px; height:16px;}
@@ -340,6 +341,25 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .add-card-btn{background:var(--panel2); border:1px dashed var(--border); color:var(--text); padding:10px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;}
 .add-card-btn:hover{border-color:var(--accent); color:var(--accent);}
 .add-card-btn svg{width:18px; height:18px;}
+
+/* Поиск в редакторе */
+.card-search-wrap{position:relative; margin-bottom:10px;}
+.card-search-input{
+  width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+  padding:10px 34px 10px 12px; border-radius:8px; font-size:13px; outline:none;
+}
+.card-search-input:focus{border-color:var(--accent);}
+.card-search-clear{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex;
+}
+.card-search-clear:hover{color:var(--text);}
+.card-search-clear svg{width:16px; height:16px;}
+.card-search-counter{
+  font-size:11px; color:var(--muted); margin-bottom:10px; padding-left:2px;
+}
+.card-search-counter.good{color:var(--good);}
+.card-search-counter.bad{color:var(--bad);}
 
 .personal-badge{display:inline-flex; align-items:center; gap:3px; background:rgba(241,196,15,.15); color:var(--star); padding:1px 5px; border-radius:3px; font-size:9px; font-weight:600; margin-left:4px; vertical-align:middle;}
 .personal-badge svg{width:10px; height:10px;}
@@ -560,6 +580,7 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   <div class="stats-view" id="statsView"></div>
 </div>
 
+<!-- Модалка импорта -->
 <div class="modal-overlay" id="importModal">
   <div class="modal import-modal">
     <div class="modal-title" id="importModalTitle">Импорт теста</div>
@@ -596,6 +617,15 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
       </div>
       <div id="importCardPane" style="display:none;">
         <input type="text" class="import-title-input" id="importTitleCard" placeholder="Название теста" maxlength="100">
+        <!-- Поиск -->
+        <div class="card-search-wrap">
+          <input type="text" class="card-search-input" id="cardEditorSearch" placeholder="Поиск по вопросам...">
+          <button class="card-search-clear" id="cardSearchClear" title="Очистить">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="card-search-counter" id="cardSearchCounter">Всего: 0</div>
+        
         <div class="card-editor" id="cardEditor"></div>
         <button class="add-card-btn" id="addCardBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -610,6 +640,36 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   </div>
 </div>
 
+<!-- Модалка шаринга -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <div class="modal-title">Поделиться</div>
+    <div style="margin-bottom:16px;">
+      <div class="setting-title">Название для получателя</div>
+      <input type="text" class="setting-input" id="shareTitleInput" maxlength="50" placeholder="Введите название">
+    </div>
+    <div style="margin-bottom:16px;">
+      <label class="setting-row" style="cursor:pointer;">
+        <input type="checkbox" id="chkShareShowName" checked>
+        Показывать название теста
+      </label>
+      <label class="setting-row" style="cursor:pointer;">
+        <input type="checkbox" id="chkShareAllowPass" checked>
+        Разрешить пройти весь тест
+      </label>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div class="setting-title">Ссылка</div>
+      <div style="background:var(--panel2); padding:10px; border-radius:8px; border:1px solid var(--border); font-size:12px; word-break:break-all; color:var(--accent);" id="sharePreviewLink">...</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-dark" id="shareCancelBtn">Отмена</button>
+      <button class="btn btn-accent" id="shareConfirmBtn">Поделиться</button>
+    </div>
+  </div>
+</div>
+
+<!-- uiModal и canvas -->
 <div class="modal-overlay" id="uiModal">
   <div class="modal" id="uiModalBox">
     <div class="modal-icon" id="uiModalIcon"></div>
@@ -654,11 +714,11 @@ if (isTelegram) {
 
   if (tg.BackButton && typeof tg.BackButton.onClick === 'function') {
     tg.BackButton.onClick(() => {
+      const sm = document.getElementById('shareModal');
+      if (sm && sm.classList.contains('show')) { closeShareModal(); return; }
       const im = document.getElementById('importModal');
       const s1 = document.getElementById('sidebar');
       const s2 = document.getElementById('statsSidebar');
-      const sm = document.getElementById('shareModal');
-      if (sm && sm.classList.contains('show')) { closeShareModal(); return; }
       if (im.classList.contains('show')) { closeImportModal(); return; }
       if (s1.classList.contains('show')) closeSidebar();
       else if (s2.classList.contains('show')) closeStats();
@@ -752,6 +812,8 @@ const CLOUD_CONCURRENCY = 5;
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 let importEditId = null;
+let importFocusIndex = null;
+let importSearchQuery = '';
 
 let state = {
   favorites: {},
@@ -815,29 +877,6 @@ function fetchJson(url){
     .catch(e => { clearTimeout(timer); throw e; });
 }
 function fetchRaw(repo, file){ return fetchJson(`${RAW_BASE}/${repo}/${RAW_BRANCH}/${file}`); }
-
-/* ============================================================
-   XOR + BASE36 ENCRYPTION (для коротких ID)
-   ============================================================ */
-const SECRET_KEY = 0x4A9EFF;
-function encodeTestId(id) {
-  let encoded = '';
-  for (let i = 0; i < id.length; i++) {
-    const code = id.charCodeAt(i) ^ (SECRET_KEY + i);
-    encoded += code.toString(36).padStart(2, '0');
-  }
-  return encoded.slice(0, 13);
-}
-function decodeTestId(encoded) {
-  try {
-    let id = '';
-    for (let i = 0; i < encoded.length; i += 2) {
-      const code = parseInt(encoded.slice(i, i + 2), 36);
-      id += String.fromCharCode(code ^ (SECRET_KEY + i / 2));
-    }
-    return id;
-  } catch(e) { return null; }
-}
 
 /* ============================================================
    PARSE
@@ -1057,7 +1096,7 @@ function renderPersonalTests(){
     };
     row.querySelector('.title').onclick = openHandler;
     row.querySelector('.meta').onclick = openHandler;
-    row.querySelector('[data-edit]').onclick = (e) => { e.stopPropagation(); openImportModal(id); };
+    row.querySelector('[data-edit]').onclick = (e) => { e.stopPropagation(); openImportModal(id, 0); };
     row.querySelector('[data-del]').onclick = async (e) => {
       e.stopPropagation();
       const ok = await uiConfirm({ title:'Удалить тест?', text:'«' + t.title + '» будет удалён безвозвратно.', icon:'danger', okText:'Удалить', cancelText:'Отмена', danger:true });
@@ -1456,12 +1495,13 @@ function renderCardAt(idx){
   }
   const explanation = q.explanation ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
+  const showShareQ = !isPersonalTest(CURRENT_TEST_ID); // Убрано для личных тестов
   card.innerHTML = `
     <div class="q-header">
       <div class="q-titles"><div class="q-num">Вопрос ${idx+1} из ${state.session.order.length}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
       <div class="q-header-actions">
-        <button class="share-q-btn" data-share-q="${qIndex}" title="Поделиться вопросом">${ICON.share}</button>
-        ${showEdit ? `<button class="edit-btn" data-edit-test="1" title="Редактировать тест">${ICON.edit}</button>` : ''}
+        ${showShareQ ? `<button class="share-q-btn" data-share-q="${qIndex}" title="Поделиться вопросом">${ICON.share}</button>` : ''}
+        ${showEdit ? `<button class="edit-btn" data-edit-test="1" data-edit-idx="${idx}" title="Редактировать тест">${ICON.edit}</button>` : ''}
         <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button>
         <button class="finish-btn" data-finish="1">${ICON.close}</button>
       </div>
@@ -1496,9 +1536,13 @@ function renderAllQuestions(){
 }
 function attachEventsForCard(card, qIndex, idx){
   const shareQBtn = card.querySelector('[data-share-q]');
-  if (shareQBtn) shareQBtn.onclick = () => shareQuestion(qIndex);
+  if (shareQBtn) shareQBtn.onclick = () => {
+    if (!isPersonalTest(CURRENT_TEST_ID)) shareQuestion(qIndex);
+  };
   const editBtn = card.querySelector('[data-edit-test]');
-  if (editBtn) editBtn.onclick = () => { if (isPersonalTest(CURRENT_TEST_ID)) openImportModal(CURRENT_TEST_ID); };
+  if (editBtn) editBtn.onclick = () => { 
+    if (isPersonalTest(CURRENT_TEST_ID)) openImportModal(CURRENT_TEST_ID, idx); 
+  };
   const starBtn = card.querySelector('.star-btn');
   if (starBtn) starBtn.onclick = () => {
     if (state.favorites[qIndex]) delete state.favorites[qIndex]; else state.favorites[qIndex]=true;
@@ -1918,7 +1962,67 @@ function renderStatsView(){
 }
 
 /* ============================================================
-   SHARE
+   SHARE MODAL
+   ============================================================ */
+let currentShareTestId = null;
+let currentShareTestTitle = null;
+let currentShareIsQuestion = false;
+let currentShareQuestionIndex = -1;
+
+function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = -1) {
+  currentShareTestId = testId;
+  currentShareTestTitle = testTitle;
+  currentShareIsQuestion = isQuestion;
+  currentShareQuestionIndex = qIndex;
+
+  const modal = document.getElementById('shareModal');
+  document.getElementById('shareTitleInput').value = isQuestion ? 'Вопрос от друга' : testTitle;
+  document.getElementById('chkShareShowName').checked = true;
+  document.getElementById('chkShareAllowPass').checked = true;
+  
+  updateSharePreview();
+  modal.classList.add('show');
+  if (tg?.BackButton) tg.BackButton.show();
+}
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('show');
+  if (tg?.BackButton) tg.BackButton.hide();
+}
+function updateSharePreview() {
+  const showName = document.getElementById('chkShareShowName').checked ? 'q' : 'x';
+  const allowPass = document.getElementById('chkShareAllowPass').checked ? 'm' : 'x';
+  const title = document.getElementById('shareTitleInput').value.trim() || 'Тест';
+
+  let startParam;
+  if (currentShareIsQuestion) {
+    startParam = `q_${currentShareTestId}_${currentShareQuestionIndex}_${showName}_${allowPass}`;
+  } else {
+    startParam = `${currentShareTestId}_${showName}_${allowPass}`;
+  }
+  const url = `https://t.me/ConsultantCloudbot/link?startapp=${startParam}`;
+  document.getElementById('sharePreviewLink').textContent = url;
+  return { url, title };
+}
+document.getElementById('chkShareShowName').onchange = updateSharePreview;
+document.getElementById('chkShareAllowPass').onchange = updateSharePreview;
+document.getElementById('shareTitleInput').oninput = updateSharePreview;
+document.getElementById('shareCancelBtn').onclick = closeShareModal;
+document.getElementById('shareModal').addEventListener('click', e => { if (e.target.id === 'shareModal') closeShareModal(); });
+document.getElementById('shareConfirmBtn').onclick = () => {
+  const { url, title } = updateSharePreview();
+  const text = currentShareIsQuestion ? `Вопрос: ${QUESTIONS[currentShareQuestionIndex]?.q?.slice(0, 40)}...` : `Пройди тест «${title}»:`;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+  } else {
+    navigator.clipboard.writeText(url).then(() => {
+      uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
+    });
+  }
+  closeShareModal();
+};
+
+/* ============================================================
+   SHARE RESULT
    ============================================================ */
 async function shareResult(pct, grade, stats, total, testTitle){
   const canvas = document.getElementById('shareCanvas');
@@ -2125,7 +2229,7 @@ function dataURLToBlob(dataUrl){
 }
 
 /* ============================================================
-   MODALS
+   MODALS (uiConfirm / uiAlert)
    ============================================================ */
 let _modalResolver = null;
 function _closeModal(result){ document.getElementById('uiModal').classList.remove('show'); if (_modalResolver){ const r = _modalResolver; _modalResolver=null; r(result); } }
@@ -2218,11 +2322,12 @@ function renderEmptyState(){
 }
 
 /* ============================================================
-   IMPORT MODAL
+   IMPORT MODAL + SEARCH
    ============================================================ */
 let importMode = 'raw';
 let importDraft = { title: '', rawText: '', cards: [] };
 let _importDraftTimer = null;
+
 function loadImportDraft(){
   try {
     const raw = localStorage.getItem(IMPORT_DRAFT_KEY);
@@ -2236,8 +2341,14 @@ function saveImportDraft(){
   _importDraftTimer = setTimeout(() => { _importDraftTimer = null; try { localStorage.setItem(IMPORT_DRAFT_KEY, JSON.stringify(importDraft)); } catch(e){} }, 300);
 }
 function clearImportDraft(){ try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){} }
-function openImportModal(editId = null){
+
+function openImportModal(editId = null, focusIdx = null){
   importEditId = null;
+  importFocusIndex = focusIdx;
+  importSearchQuery = '';
+  const searchInput = document.getElementById('cardEditorSearch');
+  if (searchInput) searchInput.value = '';
+  
   if (editId && isPersonalTest(editId)){
     const personal = loadPersonalTests();
     if (personal[editId]){
@@ -2266,6 +2377,7 @@ function closeImportModal(){
   document.getElementById('importModal').classList.remove('show');
   if (tg?.BackButton) tg.BackButton.hide();
   importEditId = null;
+  importFocusIndex = null;
 }
 document.querySelectorAll('.import-mode-tab').forEach(tab => {
   tab.onclick = () => {
@@ -2311,13 +2423,64 @@ document.getElementById('importFileInput').onchange = async (e) => {
 document.getElementById('importTitleRaw').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleCard').value = e.target.value; saveImportDraft(); };
 document.getElementById('importTitleCard').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleRaw').value = e.target.value; saveImportDraft(); };
 document.getElementById('importRawArea').oninput = (e) => { importDraft.rawText = e.target.value; saveImportDraft(); };
+
+/* ---- Поиск в карточном редакторе ---- */
+document.getElementById('cardEditorSearch').oninput = (e) => {
+  importSearchQuery = e.target.value.toLowerCase().trim();
+  filterCardEditor();
+};
+document.getElementById('cardSearchClear').onclick = () => {
+  document.getElementById('cardEditorSearch').value = '';
+  importSearchQuery = '';
+  filterCardEditor();
+};
+
+function filterCardEditor(){
+  const cards = document.querySelectorAll('#cardEditor .card-item');
+  const total = cards.length;
+  if (!importSearchQuery){
+    cards.forEach(c => { c.style.display = 'flex'; c.classList.remove('highlighted'); });
+    const counter = document.getElementById('cardSearchCounter');
+    counter.textContent = `Всего: ${total}`;
+    counter.className = 'card-search-counter';
+    return;
+  }
+  let found = 0;
+  cards.forEach(card => {
+    const qText = card.querySelector('[data-q-input]')?.value.toLowerCase() || '';
+    const optTexts = Array.from(card.querySelectorAll('.card-opt-input')).map(i => i.value.toLowerCase()).join(' ');
+    if (qText.includes(importSearchQuery) || optTexts.includes(importSearchQuery)){
+      card.style.display = 'flex';
+      card.classList.remove('highlighted');
+      found++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+  const counter = document.getElementById('cardSearchCounter');
+  if (found === 0){
+    counter.textContent = 'Ничего не найдено';
+    counter.className = 'card-search-counter bad';
+  } else {
+    counter.textContent = `Найдено: ${found} из ${total}`;
+    counter.className = 'card-search-counter good';
+  }
+}
+
 function renderCardEditor(){
   const ed = document.getElementById('cardEditor');
   ed.innerHTML = '';
-  if (!importDraft.cards.length){ ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>'; return; }
+  if (!importDraft.cards.length){
+    ed.innerHTML = '<div class="nav-empty">Нажмите «Добавить карточку» ниже</div>';
+    const counter = document.getElementById('cardSearchCounter');
+    counter.textContent = 'Всего: 0';
+    counter.className = 'card-search-counter';
+    return;
+  }
   importDraft.cards.forEach((card, ci) => {
     const item = document.createElement('div');
     item.className = 'card-item';
+    item.dataset.qIndex = ci;
     item.innerHTML = `
       <div class="card-item-header">
         <span>Карточка ${ci+1}</span>
@@ -2366,7 +2529,27 @@ function renderCardEditor(){
     });
     ed.appendChild(item);
   });
+  // Восстанавливаем поиск после перерисовки
+  if (importSearchQuery){
+    document.getElementById('cardEditorSearch').value = importSearchQuery;
+    filterCardEditor();
+  } else {
+    filterCardEditor();
+  }
+  
+  // Скролл к нужной карточке после рендера
+  if (importFocusIndex !== null && importFocusIndex >= 0){
+    const target = document.querySelector(`.card-item[data-q-index="${importFocusIndex}"]`);
+    if (target){
+      setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('highlighted');
+        setTimeout(() => target.classList.remove('highlighted'), 1500);
+      }, 100);
+    }
+  }
 }
+
 document.getElementById('addCardBtn').onclick = () => {
   importDraft.cards.push({ q: '', opts: [{ text: '', correct: false }, { text: '', correct: false }] });
   renderCardEditor(); saveImportDraft();
@@ -2487,53 +2670,6 @@ selSubject.onchange = () => {
   });
   testListContainer.appendChild(details);
 };
-function openShareSettingsModal(testId, testTitle) {
-  // Временная заглушка, так как в этом коде мы не реализуем новую модалку для экономии места.
-  // В реальном коде здесь должен быть вызов модалки.
-  shareBaseTestLink(testId, testTitle);
-}
-function shareBaseTestLink(testId, testTitle) {
-  const shortId = encodeTestId(testId);
-  const botName = 'ConsultantCloudbot';
-  const appName = 'link';
-  const startParam = `${shortId}_1_1`;
-  const url = `https://t.me/${botName}/${appName}?startapp=${startParam}`;
-  const text = `Пройди тест «${testTitle}»:`;
-  if (tg && tg.openTelegramLink) {
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-    tg.openTelegramLink(shareUrl);
-    return;
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
-    }).catch(() => {
-      uiAlert({ title: 'Ссылка', text: url, icon: 'info' });
-    });
-    return;
-  }
-  uiAlert({ title: 'Ссылка', text: url, icon: 'info' });
-}
-function shareQuestion(qIndex) {
-  const q = QUESTIONS[qIndex];
-  if (!q) return;
-  const testId = CURRENT_TEST_ID;
-  if (!testId) return;
-  const shortId = encodeTestId(testId);
-  const botName = 'ConsultantCloudbot';
-  const appName = 'link';
-  const startParam = `q_${shortId}_${qIndex}_1_1`;
-  const url = `https://t.me/${botName}/${appName}?startapp=${startParam}`;
-  const text = `Вопрос: ${q.q.slice(0, 40)}...`;
-  if (tg && tg.openTelegramLink) {
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-    tg.openTelegramLink(shareUrl);
-  } else {
-    navigator.clipboard.writeText(url).then(() => {
-      uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
-    });
-  }
-}
 async function loadAndRenderHierarchy(){
   navLoading.style.display='flex'; navError.style.display='none'; navRetryBtn.style.display='none'; navSelectors.style.display='none'; navEmpty.style.display='none';
   try {
@@ -2667,7 +2803,7 @@ document.getElementById('btnOnlyErrors').onclick = async () => {
   if (!errs.length){ await uiAlert({ title:'Банк ошибок пуст', text:'Вы пока не ошибались в этом тесте.', icon:'info' }); return; }
   await startSession(errs); closeSidebar();
 };
-document.getElementById('btnEditCurrentTest').onclick = () => { if (!isPersonalTest(CURRENT_TEST_ID)) return; closeSidebar(); openImportModal(CURRENT_TEST_ID); };
+document.getElementById('btnEditCurrentTest').onclick = () => { if (!isPersonalTest(CURRENT_TEST_ID)) return; closeSidebar(); openImportModal(CURRENT_TEST_ID, 0); };
 document.getElementById('btnDeleteCurrentTest').onclick = async () => {
   if (!isPersonalTest(CURRENT_TEST_ID)) return;
   const personal = loadPersonalTests();
@@ -2708,65 +2844,54 @@ window.addEventListener('pagehide', flushSaveNow);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState==='hidden') flushSaveNow(); });
 
 /* ============================================================
-   INIT + handleStartParam
+   HANDLE START PARAM
    ============================================================ */
 async function handleStartParam() {
   const startParam = tg?.initDataUnsafe?.start_param;
   if (!startParam) return false;
 
-  // 1. Если пришел вопрос
-  if (startParam.startsWith('q_')) {
-    const parts = startParam.slice(2).split('_');
-    if (parts.length >= 3) {
-      const shortId = parts[0];
-      const qIndex = Number(parts[1]);
-      const allowPass = parts[3] === '1';
-      
-      const testId = decodeTestId(shortId);
-      if (!testId) { await uiAlert({ title: 'Ошибка', text: 'Не удалось расшифровать ID.', icon: 'danger' }); return false; }
-      
-      if (!allowPass) {
-        await uiAlert({ title: 'Запрещено', text: 'Автор запретил прохождение этого теста.', icon: 'warn' });
-        return false;
-      }
-
-      // Загружаем тест
-      if (!DB) DB = await loadDatabase();
-      const meta = DB.tests?.[testId];
-      if (!meta) { await uiAlert({ title: 'Ошибка', text: 'Тест не найден.', icon: 'danger' }); return false; }
-      
-      const testData = await loadTestData(testId);
-      CURRENT_TEST_ID = testId;
-      CURRENT_TEST_TITLE = meta.title || 'Тест';
-      applyTitles(CURRENT_TEST_TITLE);
-      QUESTIONS = parse(testData.questions || testData.raw || []);
-      TOTAL = QUESTIONS.length;
-      state = { favorites: {}, settings: state.settings, session: null };
-      
-      // Запускаем с конкретного вопроса
-      await startSession();
-      if (qIndex >= 0 && qIndex < TOTAL) {
-        state.session.pos = qIndex;
-        renderAllQuestions();
-        scrollToCard(qIndex);
-      }
-      return true;
-    }
-  }
-
-  // 2. Если пришел ID теста с флагами
   const parts = startParam.split('_');
-  if (parts.length >= 3) {
-    const shortId = parts[0];
-    const showName = parts[1] === '1';
-    const allowPass = parts[2] === '1';
-    
-    const testId = decodeTestId(shortId);
-    if (!testId) { await uiAlert({ title: 'Ошибка', text: 'Не удалось расшифровать ID.', icon: 'danger' }); return false; }
-    
+
+  // 1. Обработка вопроса
+  if (parts[0] === 'q' && parts.length >= 5) {
+    const testId = parts[1];
+    const qIndex = Number(parts[2]);
+    const allowPass = parts[4] === 'm';
+
+    if (!allowPass) {
+      await uiAlert({ title: 'Запрещено', text: 'Автор запретил прохождение.', icon: 'warn' });
+      return false;
+    }
     if (!DB) DB = await loadDatabase();
     const meta = DB.tests?.[testId];
     if (!meta) { await uiAlert({ title: 'Ошибка', text: 'Тест не найден.', icon: 'danger' }); return false; }
+
+    const testData = await loadTestData(testId);
+    CURRENT_TEST_ID = testId;
+    CURRENT_TEST_TITLE = meta.title || 'Тест';
+    applyTitles(CURRENT_TEST_TITLE);
+    QUESTIONS = parse(testData.questions || testData.raw || []);
+    TOTAL = QUESTIONS.length;
+    state = { favorites: {}, settings: state.settings, session: null };
+
+    await startSession();
+    if (qIndex >= 0 && qIndex < TOTAL) {
+      state.session.pos = qIndex;
+      renderAllQuestions();
+      scrollToCard(qIndex);
+    }
+    return true;
+  }
+
+  // 2. Обработка теста
+  if (parts.length >= 3) {
+    const testId = parts[0];
+    const showName = parts[1] === 'q';
+    const allowPass = parts[2] === 'm';
+
+    if (!DB) DB = await loadDatabase();
+    const meta = DB.tests?.[testId];
+    if (!meta) { await uiAlert({ title: 'Ошибка', text: 'Тест не найден в базе.', icon: 'danger' }); return false; }
 
     if (!allowPass) {
       CURRENT_TEST_ID = testId;
@@ -2774,14 +2899,11 @@ async function handleStartParam() {
       applyTitles(CURRENT_TEST_TITLE);
       document.getElementById('quizArea').innerHTML = `
         <div class="empty-state">
-          <div class="empty-illustration" style="color:var(--bad); background:rgba(231,76,60,.1); border-color:rgba(231,76,60,.3);">
-            ${ICON.lock}
-          </div>
+          <div class="empty-illustration" style="color:var(--bad); background:rgba(231,76,60,.1); border-color:rgba(231,76,60,.3);">${ICON.lock}</div>
           <div class="empty-title">Автор запретил прохождение</div>
           <div class="empty-subtitle">Вы можете только посмотреть название теста.</div>
           <button class="btn btn-accent" onclick="location.reload()" style="margin-top:20px; max-width:300px;">Вернуться на главную</button>
-        </div>
-      `;
+        </div>`;
       return true;
     }
 
@@ -2801,6 +2923,9 @@ async function handleStartParam() {
   return false;
 }
 
+/* ============================================================
+   INIT
+   ============================================================ */
 (async function init(){
   updateStreak();
   updateStats();
