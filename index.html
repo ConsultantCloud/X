@@ -315,8 +315,8 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .import-edit-banner svg{width:14px; height:14px; flex-shrink:0;}
 
 .card-editor{display:flex; flex-direction:column; gap:10px;}
-.card-item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; transition: outline .2s;}
-.card-item.highlighted{outline: 2px solid var(--accent); outline-offset: 2px;}
+.card-item{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; transition: box-shadow .2s;}
+.card-item.highlighted{box-shadow: 0 0 0 2px var(--accent);}
 .card-item-header{display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;}
 .card-del-btn{background:none; border:none; color:var(--bad); cursor:pointer; padding:2px; display:flex;}
 .card-del-btn svg{width:16px; height:16px;}
@@ -342,7 +342,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .add-card-btn:hover{border-color:var(--accent); color:var(--accent);}
 .add-card-btn svg{width:18px; height:18px;}
 
-/* Поиск в редакторе */
 .card-search-wrap{position:relative; margin-bottom:10px;}
 .card-search-input{
   width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
@@ -580,7 +579,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   <div class="stats-view" id="statsView"></div>
 </div>
 
-<!-- Модалка импорта -->
 <div class="modal-overlay" id="importModal">
   <div class="modal import-modal">
     <div class="modal-title" id="importModalTitle">Импорт теста</div>
@@ -617,7 +615,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
       </div>
       <div id="importCardPane" style="display:none;">
         <input type="text" class="import-title-input" id="importTitleCard" placeholder="Название теста" maxlength="100">
-        <!-- Поиск -->
         <div class="card-search-wrap">
           <input type="text" class="card-search-input" id="cardEditorSearch" placeholder="Поиск по вопросам...">
           <button class="card-search-clear" id="cardSearchClear" title="Очистить">
@@ -640,7 +637,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   </div>
 </div>
 
-<!-- Модалка шаринга -->
 <div class="modal-overlay" id="shareModal">
   <div class="modal">
     <div class="modal-title">Поделиться</div>
@@ -669,7 +665,6 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   </div>
 </div>
 
-<!-- uiModal и canvas -->
 <div class="modal-overlay" id="uiModal">
   <div class="modal" id="uiModalBox">
     <div class="modal-icon" id="uiModalIcon"></div>
@@ -1495,7 +1490,7 @@ function renderCardAt(idx){
   }
   const explanation = q.explanation ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
-  const showShareQ = !isPersonalTest(CURRENT_TEST_ID); // Убрано для личных тестов
+  const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
     <div class="q-header">
       <div class="q-titles"><div class="q-num">Вопрос ${idx+1} из ${state.session.order.length}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
@@ -1962,7 +1957,7 @@ function renderStatsView(){
 }
 
 /* ============================================================
-   SHARE MODAL
+   SHARE MODAL + SHARE QUESTION
    ============================================================ */
 let currentShareTestId = null;
 let currentShareTestTitle = null;
@@ -1989,15 +1984,18 @@ function closeShareModal() {
   if (tg?.BackButton) tg.BackButton.hide();
 }
 function updateSharePreview() {
-  const showName = document.getElementById('chkShareShowName').checked ? 'q' : 'x';
-  const allowPass = document.getElementById('chkShareAllowPass').checked ? 'm' : 'x';
+  // Флаги: 'q' — показать, 'x' — скрыть. Вторая буква 'x' — запретить.
+  const showNameChar = document.getElementById('chkShareShowName').checked ? 'q' : 'x';
+  const allowPassChar = document.getElementById('chkShareAllowPass').checked ? '' : 'x';
+  const flags = showNameChar + allowPassChar;
+  
   const title = document.getElementById('shareTitleInput').value.trim() || 'Тест';
 
   let startParam;
   if (currentShareIsQuestion) {
-    startParam = `q_${currentShareTestId}_${currentShareQuestionIndex}_${showName}_${allowPass}`;
+    startParam = `q_${currentShareTestId}_${currentShareQuestionIndex}_${flags}`;
   } else {
-    startParam = `${currentShareTestId}_${showName}_${allowPass}`;
+    startParam = `${currentShareTestId}_${flags}`;
   }
   const url = `https://t.me/ConsultantCloudbot/link?startapp=${startParam}`;
   document.getElementById('sharePreviewLink').textContent = url;
@@ -2020,6 +2018,13 @@ document.getElementById('shareConfirmBtn').onclick = () => {
   }
   closeShareModal();
 };
+
+function shareQuestion(qIndex) {
+  if (isPersonalTest(CURRENT_TEST_ID)) return;
+  const q = QUESTIONS[qIndex];
+  if (!q) return;
+  openShareSettingsModal(CURRENT_TEST_ID, CURRENT_TEST_TITLE, true, qIndex);
+}
 
 /* ============================================================
    SHARE RESULT
@@ -2229,7 +2234,7 @@ function dataURLToBlob(dataUrl){
 }
 
 /* ============================================================
-   MODALS (uiConfirm / uiAlert)
+   MODALS
    ============================================================ */
 let _modalResolver = null;
 function _closeModal(result){ document.getElementById('uiModal').classList.remove('show'); if (_modalResolver){ const r = _modalResolver; _modalResolver=null; r(result); } }
@@ -2327,7 +2332,6 @@ function renderEmptyState(){
 let importMode = 'raw';
 let importDraft = { title: '', rawText: '', cards: [] };
 let _importDraftTimer = null;
-
 function loadImportDraft(){
   try {
     const raw = localStorage.getItem(IMPORT_DRAFT_KEY);
@@ -2341,7 +2345,6 @@ function saveImportDraft(){
   _importDraftTimer = setTimeout(() => { _importDraftTimer = null; try { localStorage.setItem(IMPORT_DRAFT_KEY, JSON.stringify(importDraft)); } catch(e){} }, 300);
 }
 function clearImportDraft(){ try { localStorage.removeItem(IMPORT_DRAFT_KEY); } catch(e){} }
-
 function openImportModal(editId = null, focusIdx = null){
   importEditId = null;
   importFocusIndex = focusIdx;
@@ -2424,7 +2427,6 @@ document.getElementById('importTitleRaw').oninput = (e) => { importDraft.title =
 document.getElementById('importTitleCard').oninput = (e) => { importDraft.title = e.target.value; document.getElementById('importTitleRaw').value = e.target.value; saveImportDraft(); };
 document.getElementById('importRawArea').oninput = (e) => { importDraft.rawText = e.target.value; saveImportDraft(); };
 
-/* ---- Поиск в карточном редакторе ---- */
 document.getElementById('cardEditorSearch').oninput = (e) => {
   importSearchQuery = e.target.value.toLowerCase().trim();
   filterCardEditor();
@@ -2434,7 +2436,6 @@ document.getElementById('cardSearchClear').onclick = () => {
   importSearchQuery = '';
   filterCardEditor();
 };
-
 function filterCardEditor(){
   const cards = document.querySelectorAll('#cardEditor .card-item');
   const total = cards.length;
@@ -2466,7 +2467,6 @@ function filterCardEditor(){
     counter.className = 'card-search-counter good';
   }
 }
-
 function renderCardEditor(){
   const ed = document.getElementById('cardEditor');
   ed.innerHTML = '';
@@ -2529,15 +2529,12 @@ function renderCardEditor(){
     });
     ed.appendChild(item);
   });
-  // Восстанавливаем поиск после перерисовки
   if (importSearchQuery){
     document.getElementById('cardEditorSearch').value = importSearchQuery;
     filterCardEditor();
   } else {
     filterCardEditor();
   }
-  
-  // Скролл к нужной карточке после рендера
   if (importFocusIndex !== null && importFocusIndex >= 0){
     const target = document.querySelector(`.card-item[data-q-index="${importFocusIndex}"]`);
     if (target){
@@ -2549,7 +2546,6 @@ function renderCardEditor(){
     }
   }
 }
-
 document.getElementById('addCardBtn').onclick = () => {
   importDraft.cards.push({ q: '', opts: [{ text: '', correct: false }, { text: '', correct: false }] });
   renderCardEditor(); saveImportDraft();
@@ -2852,11 +2848,12 @@ async function handleStartParam() {
 
   const parts = startParam.split('_');
 
-  // 1. Обработка вопроса
-  if (parts[0] === 'q' && parts.length >= 5) {
+  // 1. Вопрос
+  if (parts[0] === 'q' && parts.length >= 4) {
     const testId = parts[1];
     const qIndex = Number(parts[2]);
-    const allowPass = parts[4] === 'm';
+    const flags = parts[3] || '';
+    const allowPass = !flags.includes('x', 1);
 
     if (!allowPass) {
       await uiAlert({ title: 'Запрещено', text: 'Автор запретил прохождение.', icon: 'warn' });
@@ -2883,11 +2880,12 @@ async function handleStartParam() {
     return true;
   }
 
-  // 2. Обработка теста
-  if (parts.length >= 3) {
+  // 2. Тест
+  if (parts.length >= 2) {
     const testId = parts[0];
-    const showName = parts[1] === 'q';
-    const allowPass = parts[2] === 'm';
+    const flags = parts[1] || '';
+    const showName = flags[0] === 'q';
+    const allowPass = !flags.includes('x', 1);
 
     if (!DB) DB = await loadDatabase();
     const meta = DB.tests?.[testId];
